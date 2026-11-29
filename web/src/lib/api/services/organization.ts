@@ -74,6 +74,5 @@ export const organizationApi = {
   listAdminOrganizations: () => request<AdminOrganization[]>("admin/organizations/"),
   getAdminOrganization: (id: number) => request<AdminOrganization>(`admin/organizations/${id}/`),
   verifyOrganization: (id: number, verification_status: VerificationStatus) => request<{ detail: string; organization_id: number; organization_name: string; verified_by: number | null }>(`admin/organizations/${id}/verification/`, "PATCH", { verification_status }),
-  listAdminDocuments: () => request<OrganizationDocument[]>("admin/documents/"),
   verifyDocument: (id: number, verification_status: VerificationStatus) => request<{ detail: string; document_id: number; verification_status: VerificationStatus; verified_by: number | null }>(`admin/documents/${id}/verification/`, "PATCH", { verification_status }),
 };

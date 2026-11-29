@@ -12,7 +12,6 @@ const ROUTES: RouteRule[] = [
   { pattern: /^admin\/organizations\/$/, methods: ["GET"] },
   { pattern: /^admin\/organizations\/\d+\/$/, methods: ["GET"] },
   { pattern: /^admin\/organizations\/\d+\/verification\/$/, methods: ["PATCH"] },
-  { pattern: /^admin\/documents\/$/, methods: ["GET"] },
   { pattern: /^admin\/documents\/\d+\/verification\/$/, methods: ["PATCH"] },
 ];
 

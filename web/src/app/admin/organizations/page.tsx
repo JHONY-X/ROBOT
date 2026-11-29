@@ -16,11 +16,16 @@ export default function AdminOrganizationsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([organizationApi.listAdminOrganizations(), organizationApi.listAdminDocuments()])
-      .then(([orgRows, documentRows]) => {
+    organizationApi.listAdminOrganizations()
+      .then((orgRows) => {
         if (!active) return;
         setOrganizations(orgRows);
-        setDocuments(documentRows);
+        setDocuments(orgRows.flatMap((organization) =>
+          (organization.documents ?? []).map((document) => ({
+            ...document,
+            organization: organization.organization_name,
+          }))
+        ));
       })
       .catch((error: unknown) => { if (active) setErrorMessage(error instanceof Error ? error.message : "Could not load organization reviews."); })
       .finally(() => { if (active) setLoading(false); });
@@ -31,9 +36,14 @@ export default function AdminOrganizationsPage() {
     setLoading(true);
     setErrorMessage("");
     try {
-      const [orgRows, documentRows] = await Promise.all([organizationApi.listAdminOrganizations(), organizationApi.listAdminDocuments()]);
+      const orgRows = await organizationApi.listAdminOrganizations();
       setOrganizations(orgRows);
-      setDocuments(documentRows);
+      setDocuments(orgRows.flatMap((organization) =>
+        (organization.documents ?? []).map((document) => ({
+          ...document,
+          organization: organization.organization_name,
+        }))
+      ));
     } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Could not refresh organization reviews."); }
     finally { setLoading(false); }
   };
