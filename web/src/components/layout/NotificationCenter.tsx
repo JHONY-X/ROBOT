@@ -1,135 +1,161 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, CheckCircle2, AlertTriangle, Info, XCircle } from "lucide-react";
-import { notificationService, AppNotification } from "@/lib/api/services/notification";
+import { AlertTriangle, Bell, CheckCircle2, Info, RefreshCw, XCircle } from "lucide-react";
+import { notificationService, type AppNotification, type LocalNotification } from "@/lib/api/services/notification";
 
 interface NotificationCenterProps {
   role: "candidate" | "employer" | "admin";
 }
+
 export function NotificationCenter({ role }: NotificationCenterProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [localNotifications, setLocalNotifications] = useState<LocalNotification[]>([]);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Fetch notifications on mount
   useEffect(() => {
     let active = true;
+    let requestInFlight = false;
     const fetchNotifications = async () => {
-      const data = await notificationService.getNotifications(role);
-      if (active) setNotifications(data);
+      if (requestInFlight) return;
+      requestInFlight = true;
+      try {
+        const data = await notificationService.getNotifications();
+        if (active) {
+          setNotifications(data);
+          setErrorMessage("");
+        }
+      } catch (error) {
+        if (active) setErrorMessage(error instanceof Error ? error.message : "Could not load notifications.");
+      } finally {
+        requestInFlight = false;
+        if (active) setIsLoading(false);
+      }
     };
-    fetchNotifications();
-    window.addEventListener("rohobot-notification", fetchNotifications);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void fetchNotifications();
+    };
+    const receiveLocalNotification = (event: Event) => {
+      const notification = (event as CustomEvent<LocalNotification>).detail;
+      if (notification?.targetRole === role) {
+        setLocalNotifications((current) => [notification, ...current.filter((item) => item.id !== notification.id)]);
+      }
+    };
+
+    void fetchNotifications();
+    const intervalId = window.setInterval(refreshWhenVisible, 15_000);
+    window.addEventListener("focus", refreshWhenVisible);
+    window.addEventListener("rohobot-notification", receiveLocalNotification);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
-      window.removeEventListener("rohobot-notification", fetchNotifications);
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshWhenVisible);
+      window.removeEventListener("rohobot-notification", receiveLocalNotification);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [role]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) setIsOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const allNotifications: AppNotification[] = [...localNotifications, ...notifications];
+  const unreadCount = allNotifications.filter((notification) => !notification.isRead).length;
 
   const handleMarkAsRead = async (id: string) => {
-    await notificationService.markAsRead(id);
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
+    setIsUpdating(true);
+    setErrorMessage("");
+    try {
+      if (id.startsWith("local-")) {
+        setLocalNotifications((current) => current.map((item) => item.id === id ? { ...item, isRead: true } : item));
+      } else {
+        await notificationService.markAsRead(id);
+        setNotifications((current) => current.map((item) => item.id === id ? { ...item, isRead: true } : item));
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not mark notification as read.");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleMarkAllAsRead = async () => {
-    await notificationService.markAllAsRead(role);
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    setIsUpdating(true);
+    setErrorMessage("");
+    try {
+      await notificationService.markAllAsRead();
+      setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+      setLocalNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not mark notifications as read.");
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
-  // Helper to get icon and color based on notification type
-  const getIcon = (type: string) => {
+  const getIcon = (type: AppNotification["type"]) => {
     switch (type) {
-      case "success": return <CheckCircle2 className="w-5 h-5 text-emerald-500" />;
-      case "warning": return <AlertTriangle className="w-5 h-5 text-amber-500" />;
-      case "error": return <XCircle className="w-5 h-5 text-red-500" />;
-      default: return <Info className="w-5 h-5 text-primary-600" />;
+      case "success": return <CheckCircle2 className="h-5 w-5 text-emerald-500" />;
+      case "warning": return <AlertTriangle className="h-5 w-5 text-amber-500" />;
+      case "error": return <XCircle className="h-5 w-5 text-red-500" />;
+      default: return <Info className="h-5 w-5 text-primary-600" />;
     }
   };
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell Button */}
-      <button 
-        onClick={() => setIsOpen(!isOpen)}
-        className="p-2 text-slate-400 hover:text-slate-600 relative transition-colors"
+      <button
+        type="button"
+        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        className="relative p-2 text-slate-400 transition-colors hover:text-slate-600"
       >
-        <Bell className="w-5 h-5" />
-        {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-white">
-            {unreadCount}
-          </span>
-        )}
+        <Bell className="h-5 w-5" />
+        {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-0.5 text-[10px] font-bold text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>}
       </button>
 
-      {/* Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-lg z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-          
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-slate-100">
-            <h3 className="font-semibold text-slate-900">Notifications</h3>
-            {unreadCount > 0 && (
-              <button 
-                onClick={handleMarkAllAsRead}
-                className="text-xs text-primary-600 hover:text-primary-700 font-medium"
-              >
-                Mark all as read
-              </button>
-            )}
-          </div>
-
-          {/* List */}
+        <section aria-label="Notifications" className="absolute right-0 z-50 mt-2 w-80 animate-in fade-in slide-in-from-top-2 rounded-xl border border-slate-200 bg-white shadow-lg duration-200 sm:w-96">
+          <header className="flex items-center justify-between border-b border-slate-100 p-4">
+            <div><h2 className="font-semibold text-slate-900">Notifications</h2><p className="text-xs text-slate-500">Updates every 15 seconds while this page is open.</p></div>
+            {unreadCount > 0 && <button type="button" disabled={isUpdating} onClick={() => void handleMarkAllAsRead()} className="text-xs font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50">Mark all as read</button>}
+          </header>
+          {errorMessage && <p role="alert" className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-800">{errorMessage}</p>}
           <div className="max-h-[400px] overflow-y-auto">
-            {notifications.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 text-sm">No notifications yet.</div>
-            ) : (
-              notifications.map((notification) => (
-                <div 
-                  key={notification.id}
-                  onClick={() => handleMarkAsRead(notification.id)}
-                  className={`p-4 border-b border-slate-50 flex gap-3 cursor-pointer transition-colors hover:bg-slate-50 ${
-                    !notification.isRead ? "bg-primary-50/30" : ""
-                  }`}
-                >
-                  <div className="mt-0.5 shrink-0">
-                    {getIcon(notification.type)}
-                  </div>
-                  <div className="flex-1">
-                    <p className={`text-sm ${!notification.isRead ? "font-semibold text-slate-900" : "font-medium text-slate-700"}`}>
-                      {notification.title}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">{notification.message}</p>
-                    <p className="text-[10px] text-slate-400 mt-2">{notification.timestamp}</p>
-                  </div>
-                  {!notification.isRead && (
-                    <div className="w-2 h-2 bg-primary-500 rounded-full mt-2 shrink-0"></div>
-                  )}
-                </div>
-              ))
-            )}
+            {isLoading ? <p role="status" className="p-6 text-center text-sm text-slate-500">Loading notifications...</p> : allNotifications.length === 0 ? (
+              <div className="p-6 text-center text-sm text-slate-500">No notifications yet.</div>
+            ) : allNotifications.map((notification) => (
+              <button
+                key={notification.id}
+                type="button"
+                disabled={isUpdating || notification.isRead}
+                onClick={() => void handleMarkAsRead(notification.id)}
+                className={`flex w-full cursor-pointer gap-3 border-b border-slate-50 p-4 text-left transition-colors hover:bg-slate-50 disabled:cursor-default ${!notification.isRead ? "bg-primary-50/30" : ""}`}
+              >
+                <span className="mt-0.5 shrink-0">{getIcon(notification.type)}</span>
+                <span className="flex-1">
+                  <span className={`block text-sm ${!notification.isRead ? "font-semibold text-slate-900" : "font-medium text-slate-700"}`}>{notification.title}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-slate-500">{notification.message}</span>
+                  <span className="mt-2 block text-[10px] text-slate-400">{notification.timestamp}</span>
+                </span>
+                {!notification.isRead && <span aria-label="Unread" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary-500" />}
+              </button>
+            ))}
           </div>
-
-          {/* Footer */}
-          <div className="p-3 border-t border-slate-100 text-center bg-slate-50 rounded-b-xl">
-            <button className="text-xs font-medium text-slate-500 hover:text-slate-800">
-              View all notifications
-            </button>
-          </div>
-        </div>
+          <footer className="flex items-center justify-center gap-2 rounded-b-xl border-t border-slate-100 bg-slate-50 p-3 text-xs text-slate-500">
+            <RefreshCw className="h-3 w-3" /> Automatically refreshed
+          </footer>
+        </section>
       )}
     </div>
   );

@@ -7,14 +7,13 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
 import { invitationService, type Invitation } from "@/lib/api/services/invitation";
 
-type InvitationFilter = "all" | "verified" | "unverified" | "sent" | "not-sent";
+type InvitationFilter = "all" | "verified" | "unverified" | "sent";
 
 const FILTERS: { value: InvitationFilter; label: string }[] = [
   { value: "all", label: "All invitations" },
   { value: "verified", label: "Email verified" },
   { value: "unverified", label: "Email unverified" },
   { value: "sent", label: "Sent" },
-  { value: "not-sent", label: "Not sent" },
 ];
 
 export default function AdminInvitationHistoryPage() {
@@ -30,7 +29,6 @@ export default function AdminInvitationHistoryPage() {
     if (filter === "verified") return invitation.is_verified;
     if (filter === "unverified") return !invitation.is_verified;
     if (filter === "sent") return invitation.is_sent;
-    if (filter === "not-sent") return !invitation.is_sent;
     return true;
   });
 
@@ -167,7 +165,7 @@ export default function AdminInvitationHistoryPage() {
                           {invitation.id ? (
                             <div className="flex flex-wrap gap-2">
                               <Button type="button" size="sm" variant="outline" disabled={busyId !== null} onClick={() => manageInvitation(invitation.id!, "detail")}>Details</Button>
-                              <Button type="button" size="sm" isLoading={busyId === invitation.id} disabled={busyId !== null || !invitation.is_verified} onClick={() => manageInvitation(invitation.id!, "send")}>{invitation.is_sent ? "Resend" : "Send"}</Button>
+                              {invitation.is_verified && !invitation.is_sent ? <Button type="button" size="sm" isLoading={busyId === invitation.id} disabled={busyId !== null} onClick={() => manageInvitation(invitation.id!, "send")}>Send</Button> : invitation.is_sent ? <span className="inline-flex items-center px-2 text-xs font-semibold text-emerald-700">Sent</span> : null}
                               <Button type="button" size="sm" variant="danger" disabled={busyId !== null || invitation.is_sent} onClick={() => manageInvitation(invitation.id!, "delete")}>Delete</Button>
                             </div>
                           ) : <span className="text-xs text-amber-800">ID unavailable</span>}

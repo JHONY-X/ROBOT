@@ -35,6 +35,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, role }: DashboardLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSessionVerified, setIsSessionVerified] = useState(false);
+  const [accountName, setAccountName] = useState("");
   const pathname = usePathname();
 
   useEffect(() => {
@@ -44,12 +45,15 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
       try {
         const response = await fetch("/api/auth/me", { cache: "no-store" });
         if (!response.ok) throw new Error("Session is not active.");
-        const result = (await response.json()) as { account?: { role?: string } };
+        const result = (await response.json()) as { account?: { role?: string; name?: string; email?: string } };
         if (!result.account || result.account.role !== role) {
           window.location.replace(`/login?role=${role}`);
           return;
         }
-        if (active) setIsSessionVerified(true);
+        if (active) {
+          setAccountName(result.account.name?.trim() || result.account.email?.trim() || "");
+          setIsSessionVerified(true);
+        }
       } catch {
         if (active) window.location.replace(`/login?role=${role}`);
       }
@@ -108,11 +112,15 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
     employer: "Employer",
     admin: "Rohobot Admin",
   }[role];
-  const roleInitials = {
-    candidate: "HP",
-    employer: "HR",
-    admin: "RA",
-  }[role];
+  const displayName = accountName || roleTitle;
+  const accountInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("") || "RH";
+  const accountHref = role === "candidate" ? "/candidate/profile" : role === "employer" ? "/employer/settings" : "/admin";
+  const accountDestination = role === "admin" ? "Admin dashboard" : "My profile";
 
   if (!isSessionVerified) {
     return <main className="flex min-h-screen items-center justify-center bg-[var(--color-background)]"><p role="status" className="text-sm text-slate-600">Checking your session...</p></main>;
@@ -187,12 +195,15 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
             {/* Replaced static bell with the functional NotificationCenter */}
             <NotificationCenter role={role} />
             
-            <div
-              aria-label={`${roleTitle} account`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-primary-200 bg-primary-100 text-xs font-bold text-primary-800"
+            <Link
+              href={accountHref}
+              title={`${displayName} · ${accountDestination}`}
+              aria-label={`${accountDestination} for ${displayName}`}
+              className="flex items-center gap-2 rounded-full text-xs font-bold text-primary-800 transition hover:text-primary-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
             >
-              {roleInitials}
-            </div>
+              <span className="hidden max-w-40 truncate sm:block">{displayName}</span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary-200 bg-primary-100">{accountInitials}</span>
+            </Link>
           </div>
         </header>
 
