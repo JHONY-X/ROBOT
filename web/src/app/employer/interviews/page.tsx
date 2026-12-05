@@ -13,14 +13,13 @@ import {
   MapPin,
   User,
   CheckCircle2,
-  XCircle,
   AlertCircle,
   CheckSquare,
   FileText,
 } from "lucide-react";
 import { FeedbackFormModal } from "@/components/employer/FeedbackFormModal";
 import type { FeedbackInterviewData } from "@/components/employer/FeedbackFormModal";
-import { feedbackService } from "@/lib/api/services/feedback";
+import { toast } from "react-toastify";
 
 export default function EmployerInterviewsPage() {
   const [interviews, setInterviews] = useState<InterviewRequest[]>([]);
@@ -53,12 +52,57 @@ export default function EmployerInterviewsPage() {
     };
   }, []);
 
-  const handleComplete = async (id: string) => {
-    if (!confirm("Mark this interview as completed?")) return;
+  const completeInterview = async (id: string, closeToast: () => void) => {
+    closeToast();
     setProcessingId(id);
-    await interviewService.markAsCompleted(id);
-    await fetchInterviews();
-    setProcessingId(null);
+
+    try {
+      await interviewService.markAsCompleted(id);
+      await fetchInterviews();
+      toast.success("Interview marked as completed.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not mark the interview as completed.",
+      );
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleComplete = (id: string) => {
+    toast.info(
+      ({ closeToast }) => (
+        <div className="space-y-3">
+          <p className="font-semibold text-slate-900">
+            Mark this interview as completed?
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={closeToast}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void completeInterview(id, closeToast)}
+              className="rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+            >
+              Mark completed
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        autoClose: false,
+        closeButton: false,
+        closeOnClick: false,
+        icon: false,
+      },
+    );
   };
 
   if (isLoading) {
