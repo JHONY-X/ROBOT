@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
@@ -34,13 +34,16 @@ export default function CandidateOnboardingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState("");
   const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [photoError, setPhotoError] = useState("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Form State initialized with empty data
   const [profile, setProfile] = useState<CandidateProfile>({
     fullName: "", phone: "", email: "",
     professionalCategory: "", qualificationLevel: "",
     educationBackground: "", certifications: "",
-    yearsOfExperience: 0, previousEmployment: "",
+    previousEmployment: "",
     professionalSummary: "", skills: [],
     currentLocation: "", preferredLocation: "",
     employmentPreferences: "", availability: "available",
@@ -56,6 +59,28 @@ export default function CandidateOnboardingPage() {
       console.error("Could not load professional skills.", error);
     });
   }, []);
+
+  useEffect(() => {
+    if (!photoPreview) return;
+    return () => URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
+
+  const handlePhotoChange = (file?: File) => {
+    setPhotoError("");
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      setPhotoError("Choose a JPG or PNG image.");
+      if (photoInputRef.current) photoInputRef.current.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setPhotoError("The profile photo must be 2 MB or smaller.");
+      if (photoInputRef.current) photoInputRef.current.value = "";
+      return;
+    }
+    setProfile((current) => ({ ...current, profilePicture: file }));
+    setPhotoPreview(URL.createObjectURL(file));
+  };
 
   useEffect(() => {
     let active = true;
@@ -98,7 +123,7 @@ export default function CandidateOnboardingPage() {
       router.push("/candidate");
     } catch (error) {
       console.error("Candidate demo profile submission failed.", error);
-      setSubmissionError("Profile submission failed. Please try again.");
+      setSubmissionError(error instanceof Error ? error.message : "Profile submission failed. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -149,12 +174,29 @@ export default function CandidateOnboardingPage() {
               <h2 className="text-xl font-semibold border-b border-slate-100 pb-3">Personal Information</h2>
               
               <div className="flex items-center gap-6 mb-6">
-                <div className="w-20 h-20 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400">
-                  <User className="w-8 h-8" />
+                <div
+                  className="w-20 h-20 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 bg-center bg-cover overflow-hidden"
+                  style={photoPreview ? { backgroundImage: `url("${photoPreview}")` } : undefined}
+                  role="img"
+                  aria-label={profile.profilePicture ? `Selected profile photo: ${profile.profilePicture.name}` : "Profile photo preview"}
+                >
+                  {!photoPreview && <User className="w-8 h-8" />}
                 </div>
                 <div>
-                  <Button variant="outline" size="sm">Upload Photo</Button>
-                  <p className="text-xs text-slate-500 mt-2">JPG or PNG, max 2MB.</p>
+                  <p className="mb-2 text-sm font-medium text-slate-700">Profile photo *</p>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    className="sr-only"
+                    aria-label="Choose profile photo"
+                    onChange={(event) => handlePhotoChange(event.target.files?.[0])}
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={() => photoInputRef.current?.click()}>
+                    {profile.profilePicture ? "Change Photo" : "Upload Photo"}
+                  </Button>
+                  <p className="text-xs text-slate-500 mt-2">JPG or PNG, max 2 MB. {profile.profilePicture?.name}</p>
+                  {photoError && <p role="alert" className="mt-1 text-xs text-red-700">{photoError}</p>}
                 </div>
               </div>
 
@@ -174,10 +216,6 @@ export default function CandidateOnboardingPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Gender *</label>
                   <select required value={profile.gender ?? "female"} onChange={(e) => updateForm("gender", e.target.value as "male" | "female")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="female">Female</option><option value="male">Male</option></select>
-                </div>
-                <div className="col-span-1 sm:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Profile photo *</label>
-                  <input required type="file" accept="image/jpeg,image/png" onChange={(e) => updateForm("profilePicture", e.target.files?.[0] ?? null)} className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
@@ -207,8 +245,10 @@ export default function CandidateOnboardingPage() {
                     <option value="" disabled>Select...</option>
                     <option>Registered Nurse</option>
                     <option>Midwife</option>
+                    <option>Caregiver</option>
                     <option>Lab Technician</option>
                     <option>Physician</option>
+                    <option>Other</option>
                   </select>
                 </div>
                 <div>
@@ -231,10 +271,6 @@ export default function CandidateOnboardingPage() {
                 <div className="col-span-1 sm:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">Previous Employment *</label>
                   <input type="text" placeholder="e.g. St. Paul's Hospital (2019-2023)" value={profile.previousEmployment} onChange={(e) => updateForm("previousEmployment", e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Years of Experience *</label>
-                  <input type="number" min="0" value={profile.yearsOfExperience} onChange={(e) => updateForm("yearsOfExperience", parseInt(e.target.value) || 0)} className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Preferred Work Arrangement</label>

@@ -1,5 +1,5 @@
 import { backendApiRequest } from "./backend-request";
-import { professionalsService, type ProfessionalProfile, type ProfessionalProfileInput } from "./professionals";
+import { professionalsService, type ProfessionalProfile, type ProfessionalProfileInput, type Qualification, type WorkExperience } from "./professionals";
 
 export type VerificationStatus = "Unverified" | "Pending Review" | "Verified" | "Rejected";
 export type AvailabilityStatus = "available" | "unavailable" | "employed";
@@ -7,13 +7,14 @@ export interface CandidateProfile {
   id?: string;
   fullName: string;
   profilePhotoUrl?: string;
+  qualifications?: Qualification[];
+  workExperiences?: WorkExperience[];
   phone: string;
   email?: string;
   professionalCategory: string;
   qualificationLevel: string;
   educationBackground: string;
   certifications: string;
-  yearsOfExperience: number;
   previousEmployment: string;
   professionalSummary: string;
   skills: string[];
@@ -98,7 +99,6 @@ async function toViewProfile(profile: ProfessionalProfile): Promise<CandidatePro
     qualificationLevel: level?.qualification_level ?? "",
     educationBackground: level?.title ?? "",
     certifications: (profile.qualifications ?? []).filter((item) => item.qualification_type === "certification").map((item) => item.title).join(", "),
-    yearsOfExperience: experiences.length,
     previousEmployment: experiences.map((item) => item.organization_name).join(", "),
     professionalSummary: profile.professional_summary,
     skills: profile.skills,
@@ -111,6 +111,8 @@ async function toViewProfile(profile: ProfessionalProfile): Promise<CandidatePro
     consentGiven: profile.consent_to_data_processing,
     status: displayStatus(profile.verification_status),
     profilePhotoUrl: profile.profile_picture,
+    qualifications: profile.qualifications ?? [],
+    workExperiences: profile.work_experiences ?? [],
   };
 }
 

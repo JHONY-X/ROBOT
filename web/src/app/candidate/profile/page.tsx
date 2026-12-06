@@ -135,10 +135,6 @@ export default function CandidateProfilePage() {
                   <p className="text-slate-500 mb-1">Qualification</p>
                   <p className="font-medium text-slate-900">{profile.qualificationLevel}</p>
                 </div>
-                <div>
-                  <p className="text-slate-500 mb-1">Experience</p>
-                  <p className="font-medium text-slate-900">{profile.yearsOfExperience} Years</p>
-                </div>
                 <div className="col-span-1 sm:col-span-2">
                   <p className="text-slate-500 mb-1">Professional Summary</p>
                   <p className="text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-100 italic">&quot;{profile.professionalSummary}&quot;</p>
@@ -206,7 +202,7 @@ export default function CandidateProfilePage() {
             </div>
           </div>
         </div>
-        <ProfessionalRecordsManager />
+        <ProfessionalRecordsManager qualifications={profile.qualifications ?? []} workExperiences={profile.workExperiences ?? []} />
         <AccountSettings />
       </div>
     </DashboardLayout>
