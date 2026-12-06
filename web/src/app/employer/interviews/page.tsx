@@ -1,116 +1,102 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
-import {
-  interviewService,
-  InterviewRequest,
-} from "@/lib/api/services/interview";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  User,
-  CheckCircle2,
-  AlertCircle,
-  CheckSquare,
-  FileText,
-} from "lucide-react";
+import { recruitmentService, type JobApplication } from "@/lib/api/services/recruitment";
+import { Calendar, CheckCircle2, CheckSquare, Clock, FileText, MapPin, User } from "lucide-react";
 import { FeedbackFormModal } from "@/components/employer/FeedbackFormModal";
 import type { FeedbackInterviewData } from "@/components/employer/FeedbackFormModal";
 import { toast } from "react-toastify";
 
-export default function EmployerInterviewsPage() {
-  const [interviews, setInterviews] = useState<InterviewRequest[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [feedbackModalData, setFeedbackModalData] =
-    useState<FeedbackInterviewData | null>(null);
-  const [processingId, setProcessingId] = useState<string | null>(null);
+type Decision = "hired" | "rejected";
 
-  const fetchInterviews = async () => {
-    setIsLoading(true);
-    const data = await interviewService.getEmployerInterviews();
-    setInterviews(data);
-    setIsLoading(false);
-  };
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+export default function EmployerInterviewsPage() {
+  const [interviews, setInterviews] = useState<JobApplication[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [processingId, setProcessingId] = useState<number | null>(null);
+  const [decisions, setDecisions] = useState<Record<number, Decision>>({});
+  const [feedbackModalData, setFeedbackModalData] = useState<FeedbackInterviewData | null>(null);
+
+  const loadInterviews = useCallback(async () => {
+    const rows = await recruitmentService.organizationApplications();
+    setInterviews(rows.filter((application) => application.request_type === "interview"));
+  }, []);
 
   useEffect(() => {
     let active = true;
-    interviewService.getEmployerInterviews().then((data) => {
-      if (!active) return;
-      setInterviews(data);
-      setIsLoading(false);
-    }).catch((error: unknown) => {
-      if (!active) return;
-      console.error("Failed to load employer interviews.", error);
-      setIsLoading(false);
-    });
+    recruitmentService.organizationApplications()
+      .then((rows) => {
+        if (active) setInterviews(rows.filter((application) => application.request_type === "interview"));
+      })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Could not load interviews.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
     return () => {
       active = false;
     };
   }, []);
 
-  const completeInterview = async (id: string, closeToast: () => void) => {
-    closeToast();
-    setProcessingId(id);
+  const runAction = async (application: JobApplication, action: "complete" | Decision) => {
+    const confirmation = action === "complete"
+      ? "Mark this interview as complete?"
+      : action === "hired"
+        ? `Hire ${application.professional_name}?`
+        : `Reject ${application.professional_name}?`;
+    if (!window.confirm(confirmation)) return;
 
+    setProcessingId(application.id);
+    setError("");
     try {
-      await interviewService.markAsCompleted(id);
-      await fetchInterviews();
-      toast.success("Interview marked as completed.");
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not mark the interview as completed.",
-      );
+      if (action === "complete") {
+        await recruitmentService.completeInterview(application.id);
+        await loadInterviews();
+        toast.success("Interview marked as interviewed.");
+      } else if (action === "hired") {
+        await recruitmentService.markHired(application.id);
+        setDecisions((current) => ({ ...current, [application.id]: "hired" }));
+        toast.success(`${application.professional_name} marked as hired.`);
+      } else {
+        await recruitmentService.respond(application.id, { action: "declined" });
+        setDecisions((current) => ({ ...current, [application.id]: "rejected" }));
+        toast.success(`${application.professional_name} was rejected.`);
+      }
+    } catch (reason: unknown) {
+      const message = reason instanceof Error ? reason.message : "Could not update this interview.";
+      setError(message);
+      toast.error(message);
     } finally {
       setProcessingId(null);
     }
   };
 
-  const handleComplete = (id: string) => {
-    toast.info(
-      ({ closeToast }) => (
-        <div className="space-y-3">
-          <p className="font-semibold text-slate-900">
-            Mark this interview as completed?
-          </p>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={closeToast}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => void completeInterview(id, closeToast)}
-              className="rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
-            >
-              Mark completed
-            </button>
-          </div>
-        </div>
-      ),
-      {
-        autoClose: false,
-        closeButton: false,
-        closeOnClick: false,
-        icon: false,
-      },
-    );
+  const openFeedback = (application: JobApplication) => {
+    setFeedbackModalData({
+      interviewId: String(application.id),
+      candidateId: String(application.professional),
+      candidateName: application.professional_name,
+      employerName: application.organization_name,
+      positionTitle: application.description || "Interview",
+      interviewDate: formatDate(application.request_date),
+    });
   };
 
   if (isLoading) {
     return (
       <DashboardLayout role="employer">
-        <div className="space-y-4 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-1/4"></div>
-          <div className="h-40 bg-slate-200 rounded-xl"></div>
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-1/4 rounded bg-slate-200" />
+          <div className="h-40 rounded-xl bg-slate-200" />
         </div>
       </DashboardLayout>
     );
@@ -118,150 +104,115 @@ export default function EmployerInterviewsPage() {
 
   return (
     <DashboardLayout role="employer">
-      <div className="max-w-5xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Interview Management
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Track your interview requests and candidate responses.
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header>
+          <h1 className="text-2xl font-bold text-slate-900">Interview Management</h1>
+          <p className="mt-1 text-sm text-slate-500">Track your interview requests and candidate responses.</p>
+        </header>
+
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+        {interviews.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            No interview requests found.
           </p>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4">
+            {interviews.map((interview) => {
+              const decision = decisions[interview.id];
+              const isAccepted = interview.status === "accepted";
+              const isInterviewed = interview.status === "interviewed";
+              const isBusy = processingId === interview.id;
 
-        <div className="grid grid-cols-1 gap-4">
-          {interviews.map((interview) => (
-            <div
-              key={interview.id}
-              className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col md:flex-row gap-6"
-            >
-              <div className="flex-1 space-y-4">
-                <div>
-                  <span
-                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                      interview.status === "Pending"
-                        ? "bg-amber-100 text-amber-700"
-                        : interview.status === "Accepted"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : interview.status === "Rescheduling Requested"
-                            ? "bg-primary-100 text-primary-800"
-                            : interview.status === "Completed"
-                              ? "bg-slate-800 text-white"
-                              : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {interview.status}
-                  </span>
-                  <h2 className="text-xl font-bold text-slate-900 mt-2">
-                    {interview.positionTitle}
-                  </h2>
-                  <p className="text-sm text-primary-600 font-medium flex items-center gap-1 mt-1">
-                    <User className="w-4 h-4" /> {interview.candidateName}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Calendar className="w-4 h-4 text-slate-400" />{" "}
-                    {interview.date}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Clock className="w-4 h-4 text-slate-400" />{" "}
-                    {interview.time}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <MapPin className="w-4 h-4 text-slate-400" />{" "}
-                    {interview.location}
-                  </div>
-                </div>
-
-                {/* Candidate Reschedule Request Alert */}
-                {interview.status === "Rescheduling Requested" && (
-                  <div className="flex flex-col gap-2 rounded-lg border border-primary-200 bg-primary-50 p-4">
-                    <div className="flex items-center gap-2 font-semibold text-primary-900">
-                      <AlertCircle className="w-4 h-4" /> Candidate Requested
-                      Reschedule
+              return (
+                <article key={interview.id} className="flex flex-col gap-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm md:flex-row">
+                  <div className="flex-1 space-y-4">
+                    <div>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        interview.status === "pending"
+                          ? "bg-amber-100 text-amber-700"
+                          : isAccepted || isInterviewed
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-100 text-slate-700"
+                      }`}>
+                        {isAccepted || isInterviewed ? "Interviewed" : interview.status}
+                      </span>
+                      <h2 className="mt-2 text-xl font-bold text-slate-900">{interview.description || "Interview request"}</h2>
+                      <p className="mt-1 flex items-center gap-1 text-sm font-medium text-primary-600">
+                        <User className="h-4 w-4" /> {interview.professional_name}
+                      </p>
                     </div>
-                    <p className="text-sm text-primary-800">
-                      <strong>Reason:</strong> {interview.rescheduleReason}
-                    </p>
-                    <p className="text-sm text-primary-800">
-                      <strong>Proposed Date:</strong>{" "}
-                      {interview.proposedNewDate}
-                    </p>
-                    <div className="flex gap-2 mt-2">
-                      <Button
-                        size="sm"
-                        className="bg-accent-600 text-white hover:bg-accent-700"
-                      >
-                        Approve New Time
-                      </Button>
-                      <Button size="sm" variant="outline" className="bg-white">
-                        Decline & Keep Original
-                      </Button>
+
+                    <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
+                      <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <Calendar className="h-4 w-4 text-slate-400" /> Requested {formatDate(interview.request_date)}
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-slate-600">
+                        <Clock className="h-4 w-4 text-slate-400" /> Response deadline {formatDate(interview.deadline)}
+                      </div>
+                      {interview.address && (
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
+                          <MapPin className="h-4 w-4 text-slate-400" /> {interview.address}
+                        </div>
+                      )}
+                      {interview.meeting_link && (
+                        <a className="text-sm font-medium text-primary-700 underline" href={interview.meeting_link} target="_blank" rel="noreferrer">Open meeting link</a>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
 
-              <div className="md:w-48 flex flex-col justify-center gap-2 border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-6">
-                {interview.status === "Pending" && (
-                  <div className="text-center p-3 rounded-lg bg-amber-50 text-amber-700">
-                    <Clock className="w-6 h-6 mx-auto mb-1" />
-                    <p className="text-sm font-medium">Awaiting Candidate</p>
+                  <div className="flex flex-col justify-center gap-2 border-t border-slate-100 pt-4 md:w-52 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+                    {interview.status === "pending" && (
+                      <div className="rounded-lg bg-amber-50 p-3 text-center text-amber-700">
+                        <Clock className="mx-auto mb-1 h-6 w-6" />
+                        <p className="text-sm font-medium">Awaiting Candidate</p>
+                      </div>
+                    )}
+
+                    {isAccepted && !decision && (
+                      <>
+                        <div className="mb-1 rounded-lg bg-emerald-50 p-3 text-center text-emerald-700">
+                          <CheckCircle2 className="mx-auto mb-1 h-6 w-6" />
+                          <p className="text-sm font-medium">Interviewed</p>
+                        </div>
+                        <Button size="sm" onClick={() => void runAction(interview, "complete")} isLoading={isBusy} className="w-full">
+                          <CheckSquare className="mr-2 h-4 w-4" /> Complete the interview
+                        </Button>
+                        <Button size="sm" onClick={() => void runAction(interview, "hired")} isLoading={isBusy} variant="secondary" className="w-full">Hire</Button>
+                        <Button size="sm" onClick={() => void runAction(interview, "rejected")} isLoading={isBusy} variant="danger" className="w-full">Reject</Button>
+                      </>
+                    )}
+
+                    {isInterviewed && !decision && (
+                      <>
+                        <div className="rounded-lg bg-slate-100 p-3 text-center text-slate-700">
+                          <CheckSquare className="mx-auto mb-1 h-6 w-6" />
+                          <p className="text-sm font-medium">Interviewed</p>
+                        </div>
+                        <Button size="sm" onClick={() => void runAction(interview, "hired")} isLoading={isBusy} variant="secondary" className="w-full">Hire</Button>
+                        <Button size="sm" onClick={() => void runAction(interview, "rejected")} isLoading={isBusy} variant="danger" className="w-full">Reject</Button>
+                        <Button size="sm" variant="outline" className="w-full" onClick={() => openFeedback(interview)}>
+                          <FileText className="mr-2 h-4 w-4" /> Submit Feedback
+                        </Button>
+                      </>
+                    )}
+
+                    {decision && (
+                      <div className={`rounded-lg p-3 text-center ${decision === "hired" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
+                        <CheckCircle2 className="mx-auto mb-1 h-6 w-6" />
+                        <p className="text-sm font-medium">{decision === "hired" ? "Hired" : "Rejected"}</p>
+                      </div>
+                    )}
                   </div>
-                )}
-                {interview.status === "Accepted" && (
-                  <>
-                    <div className="text-center p-3 rounded-lg bg-emerald-50 text-emerald-700 mb-2">
-                      <CheckCircle2 className="w-6 h-6 mx-auto mb-1" />
-                      <p className="text-sm font-medium">Accepted</p>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => handleComplete(interview.id)}
-                      isLoading={processingId === interview.id}
-                      className="w-full"
-                    >
-                      <CheckSquare className="w-4 h-4 mr-2" /> Mark Completed
-                    </Button>
-                  </>
-                )}
-                {interview.status === "Completed" && (
-                  <div className="space-y-2">
-                    <div className="text-center p-3 rounded-lg bg-slate-100 text-slate-700">
-                      <CheckSquare className="w-6 h-6 mx-auto mb-1" />
-                      <p className="text-sm font-medium">Completed</p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() =>
-                        setFeedbackModalData({
-                          interviewId: interview.id,
-                          candidateId: interview.candidateId,
-                          candidateName: interview.candidateName,
-                          employerName: interview.employerName,
-                          positionTitle: interview.positionTitle,
-                          interviewDate: interview.date,
-                        })
-                      }
-                    >
-                      <FileText className="w-4 h-4 mr-2" /> Submit Feedback
-                    </Button>
-                  </div>
-                )}
-                {feedbackModalData && (
-                  <FeedbackFormModal
-                    isOpen={!!feedbackModalData}
-                    onClose={() => setFeedbackModalData(null)}
-                    interviewData={feedbackModalData}
-                  />
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {feedbackModalData && (
+          <FeedbackFormModal isOpen onClose={() => setFeedbackModalData(null)} interviewData={feedbackModalData} />
+        )}
       </div>
     </DashboardLayout>
   );

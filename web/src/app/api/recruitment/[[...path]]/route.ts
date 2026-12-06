@@ -8,6 +8,7 @@ const ROUTES: BackendRouteRule[] = [
   { pattern: /^applications\/organization\/$/, methods: ["GET"] },
   { pattern: /^applications\/professional\/$/, methods: ["GET"] },
   { pattern: /^applications\/\d+\/respond\/$/, methods: ["POST"] },
+  { pattern: /^applications\/\d+\/(complete-interview|mark-hired)\/$/, methods: ["POST"] },
   { pattern: /^applications\/\d+\/cancel\/$/, methods: ["DELETE"] },
   { pattern: /^rejections\/organization\/$/, methods: ["GET"] },
   { pattern: /^rejections\/professional\/$/, methods: ["GET"] },

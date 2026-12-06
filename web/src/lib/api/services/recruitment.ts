@@ -8,7 +8,7 @@ export interface JobApplication {
   professional_name: string;
   request_type: "hiring" | "interview";
   description: string;
-  status: "pending" | "accepted" | "declined" | "expired";
+  status: "pending" | "accepted" | "interviewed" | "declined" | "expired";
   request_date: string;
   deadline: string;
   address?: string | null;
@@ -52,6 +52,8 @@ export const recruitmentService = {
   organizationApplications: async () => backendApiList(await backendApiRequest<JobApplication[] | { results?: JobApplication[] }>(`${root}/applications/organization/`)),
   professionalApplications: async () => backendApiList(await backendApiRequest<JobApplication[] | { results?: JobApplication[] }>(`${root}/applications/professional/`)),
   respond: (id: number | string, input: { action: "accepted" | "declined"; reason?: string }) => backendApiRequest<{ detail?: string }>(`${root}/applications/${encodeURIComponent(String(id))}/respond/`, { method: "POST", ...jsonBody(input) }),
+  completeInterview: (id: number | string) => backendApiRequest<void>(`${root}/applications/${encodeURIComponent(String(id))}/complete-interview/`, { method: "POST" }),
+  markHired: (id: number | string) => backendApiRequest<void>(`${root}/applications/${encodeURIComponent(String(id))}/mark-hired/`, { method: "POST" }),
   cancel: (id: number | string) => backendApiRequest<{ detail?: string }>(`${root}/applications/${encodeURIComponent(String(id))}/cancel/`, { method: "DELETE" }),
   organizationRejections: async () => backendApiList(await backendApiRequest<CandidateRejection[] | { results?: CandidateRejection[] }>(`${root}/rejections/organization/`)),
   professionalRejections: async () => backendApiList(await backendApiRequest<CandidateRejection[] | { results?: CandidateRejection[] }>(`${root}/rejections/professional/`)),
