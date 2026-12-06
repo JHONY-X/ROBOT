@@ -104,6 +104,7 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
   };
 
   const currentNav = navItems[role] || [];
+  const overviewHref = currentNav[0]?.href ?? "/";
   const activeNavHref = currentNav
     .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
     .reduce((activeHref, item) => item.href.length > activeHref.length ? item.href : activeHref, "");
@@ -133,7 +134,8 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
       <aside className="fixed z-20 hidden h-full w-64 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="h-16 flex items-center px-6 border-b border-slate-100">
           <Link
-            href="/"
+            href={overviewHref}
+            aria-label={`Rohobot ${roleTitle} overview`}
             className="text-xl font-bold text-primary-700 flex items-center gap-2"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-600 text-sm font-bold text-white shadow-sm">
