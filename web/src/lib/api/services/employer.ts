@@ -59,6 +59,7 @@ export const employerService = {
     const profiles = await professionalsService.candidates();
     const query = criteria.query.trim().toLowerCase();
     return profiles.map(mapProfile).filter((candidate) => {
+      if (candidate.availability === "employed") return false;
       if (criteria.category && normalize(candidate.role) !== normalize(criteria.category)) return false;
       if (criteria.qualification && !normalize(candidate.qualification).includes(normalize(criteria.qualification))) return false;
       if (criteria.location && normalize(candidate.location) !== normalize(criteria.location)) return false;

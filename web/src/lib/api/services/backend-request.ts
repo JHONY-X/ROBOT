@@ -19,8 +19,11 @@ export async function backendApiRequest<T>(path: string, init: RequestInit = {})
     const data = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
     const message = [data.error, data.detail, data.message]
       .find((value): value is string => typeof value === "string" && value.length > 0)
-      ?? (typeof payload === "string" && payload ? payload : `Request failed (${response.status}).`);
-    throw new BackendApiError(response.status, message, payload);
+      ?? (typeof payload === "string" && payload ? payload : "The request could not be completed. Please check the information and try again.");
+    const safeMessage = /^Request failed \(\d+\)\.?$/.test(message)
+      ? "The request could not be completed. Please check the information and try again."
+      : message;
+    throw new BackendApiError(response.status, safeMessage, payload);
   }
   return payload as T;
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X, Star, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { feedbackApi } from "@/lib/api/services/feedback-api";
+import { toast } from "react-toastify";
 type RecruitmentOutcome = "Shortlisted" | "Selected" | "Unsuccessful" | "Pending";
 
 export interface FeedbackInterviewData {
@@ -82,10 +83,10 @@ export function FeedbackFormModal({ isOpen, onClose, interviewData }: FeedbackFo
         formData.additionalComments.trim() ? `Comments: ${formData.additionalComments.trim()}` : "",
       ].filter(Boolean).join("\n");
       await feedbackApi.submit({ feedback_type: "organization", professional: professionalId, subject: `Interview feedback: ${interviewData.positionTitle}`, message });
-      alert("Confidential feedback submitted. Thank you!");
+      toast.success("Confidential feedback submitted. Thank you!");
       onClose();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to submit feedback.");
+      toast.error(error instanceof Error ? error.message : "Failed to submit feedback.");
     } finally {
       setIsSubmitting(false);
     }

@@ -5,7 +5,8 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
 import { placementService, PlacementRecord } from "@/lib/api/services/placement";
 import { notificationService } from "@/lib/api/services/notification";
-import { Briefcase, MapPin, Calendar, CheckCircle2, User, Building2, Clock } from "lucide-react";
+import { Briefcase, MapPin, CheckCircle2, Building2, Clock } from "lucide-react";
+import { toast } from "react-toastify";
 
 export default function EmployerPlacementsPage() {
   const [placements, setPlacements] = useState<PlacementRecord[]>([]);
@@ -47,7 +48,7 @@ export default function EmployerPlacementsPage() {
     const usageResponse = await fetch("/api/demo/employer/usage", { method: "POST" });
     if (!usageResponse.ok) {
       const result = await usageResponse.json();
-      alert(typeof result.error === "string" ? result.error : "Could not update subscription usage.");
+      toast.error(typeof result.error === "string" ? result.error : "Could not update subscription usage.");
     } else {
       const usage = await usageResponse.json() as { traineesUsed: number; remaining: number | null; capacity: number | null; endsAt: string };
       const placement = placements.find((item) => item.id === selectingId);

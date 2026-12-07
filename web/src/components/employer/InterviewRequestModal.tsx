@@ -5,6 +5,7 @@ import { X, Calendar, MapPin, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { recruitmentService } from "@/lib/api/services/recruitment";
 import { todayISO } from "@/lib/date";
+import { toast } from "react-toastify";
 
 interface InterviewRequestModalProps {
   isOpen: boolean;
@@ -28,7 +29,7 @@ export function InterviewRequestModal({ isOpen, onClose, candidateName, candidat
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.date < todayISO()) {
-      alert("Interview date cannot be before today.");
+      toast.error("Interview date cannot be before today.");
       return;
     }
     setIsSubmitting(true);
@@ -41,10 +42,10 @@ export function InterviewRequestModal({ isOpen, onClose, candidateName, candidat
         deadline: new Date(`${formData.date}T${formData.time}`).toISOString(),
         ...(isMeetingLink ? { meeting_link: formData.location } : { address: formData.location }),
       });
-      alert(`Interview request sent to ${candidateName}.`);
+      toast.success(`Interview request sent to ${candidateName}.`);
       onClose();
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Failed to send request.");
+      toast.error(error instanceof Error ? error.message : "Failed to send request.");
     } finally {
       setIsSubmitting(false);
     }

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { AccountSettings } from "@/components/account/AccountSettings";
 import { ProfessionalRecordsManager } from "@/components/professionals/ProfessionalRecordsManager";
 import { candidateService, CandidateProfile, AvailabilityStatus } from "@/lib/api/services/candidate";
-import { User, ShieldCheck, FileText, CheckCircle2, Clock, AlertCircle, Edit3, Save, Briefcase } from "lucide-react";
+import { User, FileText, CheckCircle2, Clock, AlertCircle, Edit3, Briefcase } from "lucide-react";
+import { toast } from "react-toastify";
 
 export default function CandidateProfilePage() {
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
@@ -43,7 +44,7 @@ export default function CandidateProfilePage() {
       await candidateService.updateAvailability(newStatus);
       setProfile({ ...profile, availability: newStatus });
     } catch (error) {
-      alert("Failed to update availability.");
+      toast.error(error instanceof Error ? error.message : "Failed to update availability.");
     } finally {
       setIsUpdatingAvailability(false);
     }
