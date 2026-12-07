@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Copy, History, RefreshCw, UserRound } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, History, RefreshCw, UserRound } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
-import { invitationService, type Invitation } from "@/lib/api/services/invitation";
+import { invitationService, InvitationApiError, type Invitation } from "@/lib/api/services/invitation";
+
+function invitationErrorMessage(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : "";
+  if (/connection|network|failed to fetch|fetch failed|econn|backend could not be reached|timed out/i.test(message)) {
+    return "The invitation service is temporarily unavailable. Please try again.";
+  }
+  if (error instanceof InvitationApiError && error.status >= 500) {
+    return "The invitation service could not complete the request. Please try again.";
+  }
+  return message || fallback;
+}
 
 type InvitationFilter = "all" | "verified" | "unverified" | "sent";
 
@@ -19,7 +30,6 @@ const FILTERS: { value: InvitationFilter; label: string }[] = [
 export default function AdminInvitationHistoryPage() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [filter, setFilter] = useState<InvitationFilter>("all");
-  const [invitationDetail, setInvitationDetail] = useState<Invitation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -32,59 +42,36 @@ export default function AdminInvitationHistoryPage() {
     return true;
   });
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage("");
     try {
       setInvitations(await invitationService.list());
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not load invitations.");
+      setErrorMessage(invitationErrorMessage(error, "Could not load invitation history. Please try again."));
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    let active = true;
-    invitationService.list()
-      .then((rows) => { if (active) setInvitations(rows); })
-      .catch((error: unknown) => { if (active) setErrorMessage(error instanceof Error ? error.message : "Could not load invitations."); })
-      .finally(() => { if (active) setIsLoading(false); });
-    return () => { active = false; };
   }, []);
 
-  const manageInvitation = async (id: number, action: "detail" | "send" | "delete") => {
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const sendInvitation = async (invitation: Invitation) => {
+    if (typeof invitation.id !== "number") return;
+    const id = invitation.id;
     setBusyId(id);
     setErrorMessage("");
     setNotice("");
     try {
-      if (action === "detail") {
-        const result = await invitationService.get(id);
-        const detail = Array.isArray(result) ? result.find((item) => item.id === id) : result;
-        if (!detail) throw new Error("The backend did not return details for this invitation.");
-        setInvitationDetail(detail);
-      } else if (action === "delete") {
-        const result = await invitationService.delete(id);
-        setNotice(result.message);
-        setInvitations((items) => items.filter((item) => item.id !== id));
-      } else {
-        const result = await invitationService.updateSendingState(id, true);
-        setNotice(result.message);
-        await refresh();
-      }
+      const result = await invitationService.updateSendingState(id, true);
+      setNotice(result.message);
+      await refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Could not manage invitation.");
+      setErrorMessage(invitationErrorMessage(error, "Could not send the invitation. Please try again."));
     } finally {
       setBusyId(null);
-    }
-  };
-
-  const copyToken = async (token: string) => {
-    try {
-      await navigator.clipboard.writeText(token);
-      setNotice("Invitation token copied.");
-    } catch {
-      setErrorMessage("Could not copy the token automatically.");
     }
   };
 
@@ -143,7 +130,6 @@ export default function AdminInvitationHistoryPage() {
                 <table className="w-full min-w-[760px] text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="px-4 py-3">ID</th>
                       <th className="px-4 py-3">Name</th>
                       <th className="px-4 py-3">Email</th>
                       <th className="px-4 py-3">Email verified</th>
@@ -155,20 +141,22 @@ export default function AdminInvitationHistoryPage() {
                   <tbody className="divide-y divide-slate-100">
                     {filteredInvitations.map((invitation) => (
                       <tr key={invitation.id ?? invitation.email_address}>
-                        <td className="px-4 py-3 font-mono text-slate-600">{invitation.id ?? "—"}</td>
                         <td className="px-4 py-3 font-medium text-slate-900">{invitation.full_name}</td>
                         <td className="px-4 py-3">{invitation.email_address}</td>
                         <td className="px-4 py-3">{invitation.is_verified ? "Verified" : "Unverified"}</td>
                         <td className="px-4 py-3">{invitation.is_sent ? "Sent" : "Not sent"}</td>
                         <td className="px-4 py-3">{invitation.expires_date ? new Date(invitation.expires_date).toLocaleString() : "—"}</td>
                         <td className="px-4 py-3">
-                          {invitation.id ? (
-                            <div className="flex flex-wrap gap-2">
-                              <Button type="button" size="sm" variant="outline" disabled={busyId !== null} onClick={() => manageInvitation(invitation.id!, "detail")}>Details</Button>
-                              {invitation.is_verified && !invitation.is_sent ? <Button type="button" size="sm" isLoading={busyId === invitation.id} disabled={busyId !== null} onClick={() => manageInvitation(invitation.id!, "send")}>Send</Button> : invitation.is_sent ? <span className="inline-flex items-center px-2 text-xs font-semibold text-emerald-700">Sent</span> : null}
-                              <Button type="button" size="sm" variant="danger" disabled={busyId !== null || invitation.is_sent} onClick={() => manageInvitation(invitation.id!, "delete")}>Delete</Button>
-                            </div>
-                          ) : <span className="text-xs text-amber-800">ID unavailable</span>}
+                          <Button
+                            type="button"
+                            size="sm"
+                            isLoading={busyId === invitation.id}
+                            disabled={busyId !== null || !invitation.is_verified || typeof invitation.id !== "number"}
+                            title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : !invitation.is_verified ? "Verify this email before sending the invitation." : undefined}
+                            onClick={() => void sendInvitation(invitation)}
+                          >
+                            {invitation.is_sent ? "Resend" : "Send"}
+                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -183,24 +171,7 @@ export default function AdminInvitationHistoryPage() {
             )}
           </div>
 
-          {invitationDetail && (
-            <div className="rounded-xl border border-primary-100 bg-primary-50 p-4 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-semibold text-primary-950">{invitationDetail.full_name}</h3>
-                  <p>{invitationDetail.email_address}</p>
-                  <p className="mt-1">ID: {invitationDetail.id ?? "—"} · {invitationDetail.is_verified ? "Email verified" : "Email unverified"} · {invitationDetail.is_sent ? "Invitation sent" : "Not sent"}</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant="outline" onClick={() => copyToken(invitationDetail.token)}><Copy className="mr-1 h-4 w-4" />Copy token</Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => setInvitationDetail(null)}>Close</Button>
-                </div>
-              </div>
-            </div>
-          )}
         </section>
-
-        <p className="text-xs text-slate-500">The invitation list may omit IDs depending on the backend response; row actions require an ID.</p>
       </div>
     </DashboardLayout>
   );
