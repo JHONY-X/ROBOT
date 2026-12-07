@@ -8,7 +8,6 @@ export interface SearchCriteria {
   qualification: string;
   location: string;
   minExperience: number;
-  availability: AvailabilityStatus | "";
   workArrangement: WorkArrangement | "";
 }
 export interface MatchReason { label: string; type: "positive" | "neutral"; }
@@ -64,7 +63,6 @@ export const employerService = {
       if (criteria.qualification && !normalize(candidate.qualification).includes(normalize(criteria.qualification))) return false;
       if (criteria.location && normalize(candidate.location) !== normalize(criteria.location)) return false;
       if (candidate.experienceYears < criteria.minExperience) return false;
-      if (criteria.availability && candidate.availability !== criteria.availability) return false;
       if (criteria.workArrangement && candidate.workArrangement !== criteria.workArrangement) return false;
       return !query || [candidate.name, candidate.role, candidate.qualification, candidate.professionalSummary, ...candidate.skills].some((item) => item.toLowerCase().includes(query));
     }).map((candidate) => {

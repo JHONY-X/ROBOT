@@ -18,10 +18,19 @@ const DOCUMENT_TYPES: { value: OrganizationDocumentType; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
+function safeErrorMessage(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : fallback;
+  return /method \"?get\"? not allowed/i.test(message)
+    ? "The document request could not be completed. Please try again."
+    : message;
+}
+
 function errorState(error: unknown): NormalizedApiErrors {
   return error instanceof OrganizationApiError
-    ? error.errors
-    : normalizeApiErrors({ non_field_errors: [error instanceof Error ? error.message : "The request could not be completed."] });
+    ? /method \"?get\"? not allowed/i.test(error.message)
+      ? normalizeApiErrors({ non_field_errors: ["The document request could not be completed. Please try again."] })
+      : error.errors
+    : normalizeApiErrors({ non_field_errors: [safeErrorMessage(error, "The request could not be completed.")] });
 }
 
 export default function OrganizationDocumentsPage() {
@@ -48,7 +57,7 @@ export default function OrganizationDocumentsPage() {
         if (!active) return;
         setErrorMessage(error instanceof OrganizationApiError && error.status === 404
           ? "Create your organization profile before uploading verification documents."
-          : error instanceof Error ? error.message : "Could not load organization documents.");
+          : safeErrorMessage(error, "Could not load organization documents."));
       })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -71,8 +80,13 @@ export default function OrganizationDocumentsPage() {
       setDocuments((rows) => [...rows, created]);
       setDocumentFile(null);
       formElement.reset();
-      setSuccessMessage("Organization document uploaded and sent for verification.");
-    } catch (error) { setDocumentErrors(errorState(error)); }
+      setSuccessMessage("Successfully Uploaded");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "The request could not be completed.";
+      setDocumentErrors(/method \"?get\"? not allowed/i.test(message)
+        ? normalizeApiErrors({ non_field_errors: ["The document request could not be completed. Please try again."] })
+        : errorState(error));
+    }
     finally { setIsUploading(false); }
   };
 

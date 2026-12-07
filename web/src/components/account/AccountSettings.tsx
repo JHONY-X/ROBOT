@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { FieldErrors, FormErrors } from "@/components/forms/ApiErrors";
 import { normalizeApiErrors, type NormalizedApiErrors } from "@/lib/api/errors";
@@ -17,6 +17,26 @@ export function AccountSettings() {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
   const [passwordNotice, setPasswordNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load account profile.");
+        return (await response.json()) as { account?: { name?: string; phone?: string } };
+      })
+      .then(({ account }) => {
+        if (!active || !account) return;
+        const nameParts = (account.name ?? "").trim().split(/\s+/).filter(Boolean);
+        setProfile({
+          first_name: nameParts[0] ?? "",
+          last_name: nameParts.slice(1).join(" "),
+          phone_number: account.phone ?? "",
+        });
+      })
+      .catch((error: unknown) => { if (active) setProfileNotice(error instanceof Error ? error.message : "Could not load account profile."); });
+    return () => { active = false; };
+  }, []);
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,7 +75,7 @@ export function AccountSettings() {
     <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <div>
         <h2 className="text-xl font-semibold text-slate-900">Account settings</h2>
-        <p className="mt-1 text-sm text-slate-600">The account API does not currently expose a profile-read route, so enter the account details you want to update.</p>
+        <p className="mt-1 text-sm text-slate-600">Review and update the name and phone number associated with your account.</p>
       </div>
       <form onSubmit={saveProfile} className="space-y-4">
         <h3 className="font-semibold text-slate-800">Basic account profile</h3>

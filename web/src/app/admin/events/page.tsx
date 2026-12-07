@@ -21,7 +21,7 @@ export default function AdminEventsPage() {
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      await eventsService.create({ ...form, start_date: new Date(form.start_date).toISOString(), end_date: new Date(form.end_date).toISOString(), registration_deadline: form.registration_deadline ? new Date(form.registration_deadline).toISOString() : null });
+      await eventsService.create({ ...form, status: "published", start_date: new Date(form.start_date).toISOString(), end_date: new Date(form.end_date).toISOString(), registration_deadline: form.registration_deadline ? new Date(form.registration_deadline).toISOString() : null });
       setForm(blankForm); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not create event."); }
     finally { setBusy(false); }

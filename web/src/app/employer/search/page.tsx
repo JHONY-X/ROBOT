@@ -29,7 +29,6 @@ export default function EmployerSearchPage() {
     qualification: "",
     location: "",
     minExperience: 0,
-    availability: "",
     workArrangement: "",
   });
 
@@ -159,7 +158,7 @@ export default function EmployerSearchPage() {
                   <Button 
                     variant="outline" 
                     className="mt-4"
-                    onClick={() => setCriteria({ query: "", category: "", qualification: "", location: "", minExperience: 0, availability: "", workArrangement: "" })}
+                    onClick={() => setCriteria({ query: "", category: "", qualification: "", location: "", minExperience: 0, workArrangement: "" })}
                   >
                     Clear Filters
                   </Button>

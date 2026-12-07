@@ -19,7 +19,6 @@ export default function SavedCandidatesPage() {
         qualification: "",
         location: "",
         minExperience: 0,
-        availability: "",
         workArrangement: "",
       });
       setSavedCandidates(all.filter(c => c.isSaved));

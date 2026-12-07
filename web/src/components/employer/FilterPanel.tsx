@@ -101,20 +101,6 @@ export function FilterPanel({ criteria, onChange }: FilterPanelProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Availability</label>
-          <select
-            value={criteria.availability}
-            onChange={(e) => onChange({ ...criteria, availability: e.target.value as SearchCriteria["availability"] })}
-            className="w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="">Any availability</option>
-            <option value="available">Available</option>
-            <option value="unavailable">Unavailable</option>
-            <option value="employed">Employed</option>
-          </select>
-        </div>
-
-        <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Work arrangement</label>
           <select
             value={criteria.workArrangement}
@@ -132,7 +118,7 @@ export function FilterPanel({ criteria, onChange }: FilterPanelProps) {
         <Button 
           variant="ghost" 
           className="w-full text-slate-500"
-          onClick={() => onChange({ query: "", category: "", qualification: "", location: "", minExperience: 0, availability: "", workArrangement: "" })}
+          onClick={() => onChange({ query: "", category: "", qualification: "", location: "", minExperience: 0, workArrangement: "" })}
         >
           Clear All Filters
         </Button>

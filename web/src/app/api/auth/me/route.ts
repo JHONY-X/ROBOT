@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
         role,
         name: claims.full_name ?? claims.email_address ?? "Account",
         email: claims.email_address ?? "",
+        phone: claims.phone_number ?? "",
       },
     });
   }

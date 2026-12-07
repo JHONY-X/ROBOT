@@ -35,7 +35,6 @@ export default function EmployerDashboardPage() {
       location: "",
       minExperience: 0,
       qualification: "",
-      availability: "",
       workArrangement: "",
       }),
     ])

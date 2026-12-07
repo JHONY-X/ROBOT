@@ -51,6 +51,7 @@ export type JwtClaims = {
   role?: string;
   email_address?: string;
   full_name?: string;
+  phone_number?: string;
   user_id?: number | string;
 };
 
