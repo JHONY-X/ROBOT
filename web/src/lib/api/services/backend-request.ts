@@ -20,9 +20,11 @@ export async function backendApiRequest<T>(path: string, init: RequestInit = {})
     const message = [data.error, data.detail, data.message]
       .find((value): value is string => typeof value === "string" && value.length > 0)
       ?? (typeof payload === "string" && payload ? payload : "The request could not be completed. Please check the information and try again.");
-    const safeMessage = /^Request failed \(\d+\)\.?$/.test(message)
-      ? "The request could not be completed. Please check the information and try again."
-      : message;
+    const safeMessage = /method\s+["']?GET["']?\s+not allowed/i.test(message)
+      ? "This information is unavailable right now. Please try again."
+      : /^Request failed \(\d+\)\.?$/.test(message)
+        ? "The request could not be completed. Please check the information and try again."
+        : message;
     throw new BackendApiError(response.status, safeMessage, payload);
   }
   return payload as T;

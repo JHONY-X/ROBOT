@@ -20,6 +20,7 @@ export default function AdminVerificationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [detailsLoadingId, setDetailsLoadingId] = useState<number | null>(null);
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [processingStatus, setProcessingStatus] = useState<"verified" | "rejected" | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -51,6 +52,7 @@ export default function AdminVerificationsPage() {
 
   const reviewCandidate = async (candidate: ProfessionalProfile, status: "verified" | "rejected") => {
     setProcessingId(candidate.id);
+    setProcessingStatus(status);
     setErrorMessage("");
     setSuccessMessage("");
     try {
@@ -62,6 +64,7 @@ export default function AdminVerificationsPage() {
       setErrorMessage(error instanceof Error ? error.message : `Could not ${status === "verified" ? "approve" : "reject"} this candidate.`);
     } finally {
       setProcessingId(null);
+      setProcessingStatus(null);
     }
   };
 
@@ -86,7 +89,7 @@ export default function AdminVerificationsPage() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-slate-500"><tr><th className="px-5 py-3 font-medium">Candidate</th><th className="px-5 py-3 font-medium">Category</th><th className="px-5 py-3 font-medium">Location</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 text-right font-medium">Details</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">
                   {candidates.map((candidate) => <tr key={candidate.id} className={selectedCandidate?.id === candidate.id ? "bg-primary-50/50" : "hover:bg-slate-50/70"}>
-                    <td className="px-5 py-4 font-medium text-slate-900">{candidate.full_name || `Candidate ${candidate.id}`}</td>
+                    <td className="px-5 py-4 font-medium text-slate-900">{candidate.full_name?.trim() || "Candidate name unavailable"}</td>
                     <td className="px-5 py-4 capitalize text-slate-600">{candidate.professional_category.replaceAll("_", " ")}</td>
                     <td className="px-5 py-4 text-slate-600">{candidate.current_location || "—"}</td>
                     <td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${candidate.verification_status === "verified" ? "bg-emerald-50 text-emerald-700" : candidate.verification_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>{candidate.verification_status}</span></td>
@@ -100,7 +103,7 @@ export default function AdminVerificationsPage() {
 
         {selectedCandidate && <section aria-labelledby="candidate-details-heading" className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <header className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 id="candidate-details-heading" className="text-xl font-semibold text-slate-900">{selectedCandidate.full_name || `Candidate ${selectedCandidate.id}`}</h2><p className="mt-1 text-sm capitalize text-slate-600">{selectedCandidate.professional_category.replaceAll("_", " ")} · <span className="capitalize">{selectedCandidate.verification_status}</span></p></div>
+            <div><h2 id="candidate-details-heading" className="text-xl font-semibold text-slate-900">{selectedCandidate.full_name?.trim() || "Candidate name unavailable"}</h2><p className="mt-1 text-sm capitalize text-slate-600">{selectedCandidate.professional_category.replaceAll("_", " ")} · <span className="capitalize">{selectedCandidate.verification_status}</span></p></div>
             <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedCandidate(null)}>Close details</Button>
           </header>
 
@@ -127,7 +130,7 @@ export default function AdminVerificationsPage() {
 
           <section className="space-y-2"><h3 className="flex items-center gap-2 font-semibold text-slate-900"><Briefcase className="h-4 w-4" />Work experience</h3>{selectedCandidate.work_experiences?.length ? <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">{selectedCandidate.work_experiences.map((experience) => <article key={experience.id} className="flex flex-wrap items-start justify-between gap-3 p-3"><div><p className="font-medium text-slate-900">{experience.job_position} · {experience.organization_name}</p><p className="text-sm capitalize text-slate-600">{experience.employment_type.replaceAll("_", " ")} · {experience.start_date} – {experience.is_current ? "Current" : experience.end_date || "—"}</p>{experience.location && <p className="mt-1 inline-flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3 w-3" />{experience.location}</p>}</div>{experience.experience_letter && <a href={experience.experience_letter} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:underline">Experience letter <ExternalLink className="h-3.5 w-3.5" /></a>}</article>)}</div> : <p className="text-sm text-slate-500">No work experience listed.</p>}</section>
 
-          {selectedCandidate.verification_status === "pending" && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4"><Button type="button" variant="outline" className="border-emerald-200 text-emerald-700 hover:bg-emerald-50" isLoading={processingId === selectedCandidate.id} disabled={processingId !== null} onClick={() => void reviewCandidate(selectedCandidate, "verified")}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve candidate</Button><Button type="button" variant="danger" isLoading={processingId === selectedCandidate.id} disabled={processingId !== null} onClick={() => void reviewCandidate(selectedCandidate, "rejected")}><XCircle className="mr-1.5 h-4 w-4" />Reject candidate</Button></div>}
+          {selectedCandidate.verification_status === "pending" && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4"><Button type="button" variant="outline" className="border-emerald-200 text-emerald-700 hover:bg-emerald-50" isLoading={processingId === selectedCandidate.id && processingStatus === "verified"} disabled={processingId !== null} onClick={() => void reviewCandidate(selectedCandidate, "verified")}><CheckCircle2 className="mr-1.5 h-4 w-4" />Approve candidate</Button><Button type="button" variant="danger" isLoading={processingId === selectedCandidate.id && processingStatus === "rejected"} disabled={processingId !== null} onClick={() => void reviewCandidate(selectedCandidate, "rejected")}><XCircle className="mr-1.5 h-4 w-4" />Reject candidate</Button></div>}
         </section>}
       </div>
     </DashboardLayout>

@@ -14,6 +14,9 @@ export default function AdminDeclineMonitoringPage() {
   // Admin Action State
   const [actionModalId, setActionModalId] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [confirmationName, setConfirmationName] = useState("");
+  const [isClearingFlag, setIsClearingFlag] = useState(false);
+  const candidateToClear = records.find((candidate) => candidate.id === actionModalId) ?? null;
 
   const fetchRecords = async () => {
     setIsLoading(true);
@@ -40,11 +43,20 @@ export default function AdminDeclineMonitoringPage() {
   }, []);
 
   const handleAction = async () => {
-    if (!actionModalId || !adminNotes) return;
-    await declineMonitoringService.clearFlag(actionModalId, adminNotes);
+    if (!candidateToClear || !adminNotes.trim() || confirmationName.trim() !== candidateToClear.name) return;
+    setIsClearingFlag(true);
+    try {
+      await declineMonitoringService.clearFlag(candidateToClear.id, adminNotes.trim());
+    } catch (error) {
+      console.error("Could not clear candidate flag.", error);
+      setIsClearingFlag(false);
+      return;
+    }
     setActionModalId(null);
     setAdminNotes("");
+    setConfirmationName("");
     await fetchRecords();
+    setIsClearingFlag(false);
   };
 
   return (
@@ -141,7 +153,7 @@ export default function AdminDeclineMonitoringPage() {
                         <Button 
                           size="sm" 
                           className="bg-emerald-600 hover:bg-emerald-700"
-                          onClick={() => setActionModalId(candidate.id)}
+                          onClick={() => { setActionModalId(candidate.id); setConfirmationName(""); setAdminNotes(""); }}
                         >
                           <ShieldCheck className="w-4 h-4 mr-1" /> Clear Flag
                         </Button>
@@ -156,16 +168,17 @@ export default function AdminDeclineMonitoringPage() {
       </div>
 
       {/* Admin Action Modal */}
-      {actionModalId && (
+      {actionModalId && candidateToClear && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="p-6 border-b border-slate-100">
               <h2 className="text-lg font-bold text-slate-900">
                 Clear Candidate Flag
               </h2>
-              <p className="text-sm text-slate-500 mt-1">Provide a justification for the audit trail.</p>
+              <p className="text-sm text-slate-500 mt-1">This clears the candidate&apos;s decline flag and records the action. Confirm the candidate&apos;s identity before continuing.</p>
             </div>
             <div className="p-6">
+              <label className="mb-4 block text-sm font-medium text-slate-700">Type <span className="font-bold">{candidateToClear.name}</span> to confirm<input type="text" autoComplete="off" value={confirmationName} onChange={(event) => setConfirmationName(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-primary-500" /></label>
               <textarea 
                 rows={4} 
                 value={adminNotes} 
@@ -175,11 +188,12 @@ export default function AdminDeclineMonitoringPage() {
               />
             </div>
             <div className="p-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
-              <Button variant="outline" onClick={() => setActionModalId(null)}>Cancel</Button>
+              <Button variant="outline" disabled={isClearingFlag} onClick={() => { setActionModalId(null); setConfirmationName(""); }}>Cancel</Button>
               <Button 
                 onClick={handleAction} 
-                disabled={!adminNotes}
+                disabled={!adminNotes.trim() || confirmationName.trim() !== candidateToClear.name || isClearingFlag}
                 variant="primary"
+                isLoading={isClearingFlag}
               >
                 Clear Flag
               </Button>

@@ -89,7 +89,6 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
       { name: "Overview", href: "/admin", icon: LayoutDashboard },
       { name: "Candidate Invitations", href: "/admin/invitations", icon: UserPlus },
       { name: "Invitation History", href: "/admin/invitations/history", icon: History },
-      { name: "Workflow Reviews", href: "/admin/reviews", icon: ShieldCheck },
       { name: "Candidate Review", href: "/admin/verifications", icon: ShieldCheck },
       { name: "Organization Review", href: "/admin/organizations", icon: Building2 },
       { name: "Decline Monitoring", href: "/admin/decline-monitoring", icon: AlertTriangle },
