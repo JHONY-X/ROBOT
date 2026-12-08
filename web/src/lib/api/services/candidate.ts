@@ -1,5 +1,5 @@
 import { backendApiRequest } from "./backend-request";
-import { professionalsService, type ProfessionalProfile, type ProfessionalProfileInput, type Qualification, type WorkExperience } from "./professionals";
+import { professionalsService, type ProfessionalProfile, type ProfessionalProfileInput, type Qualification, type QualificationInput, type WorkExperience } from "./professionals";
 
 export type VerificationStatus = "Unverified" | "Pending Review" | "Verified" | "Rejected";
 export type AvailabilityStatus = "available" | "unavailable" | "employed";
@@ -136,7 +136,7 @@ export const candidateService = {
     if (!profile.educationDocument || !profile.educationInstitution?.trim()) {
       throw new Error("Add your education institution and certificate before submitting.");
     }
-    const qualificationLevel = /diploma/i.test(profile.qualificationLevel) ? "diploma" : /certificate/i.test(profile.qualificationLevel) ? "certificate" : /msc|md|master/i.test(profile.qualificationLevel) ? "master" : "bachelor";
+    const qualificationLevel: NonNullable<QualificationInput["qualification_level"]> = /diploma/i.test(profile.qualificationLevel) ? "diploma" : /certificate/i.test(profile.qualificationLevel) ? "certificate" : /msc|md|master/i.test(profile.qualificationLevel) ? "master" : "bachelor";
     const qualification = {
       qualification_type: "education" as const,
       title: profile.educationBackground.trim(),
