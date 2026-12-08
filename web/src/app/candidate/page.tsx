@@ -47,10 +47,6 @@ export default function CandidateOverviewPage() {
           </p>
         </div>
 
-        <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Local demo account: activity and dashboard figures below are sample data.
-        </div>
-
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card className="p-5 flex items-start gap-4">

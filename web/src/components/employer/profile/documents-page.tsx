@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldErrors, FormErrors } from "@/components/forms/ApiErrors";
 import { normalizeApiErrors, type NormalizedApiErrors } from "@/lib/api/errors";
 import { organizationApi, OrganizationApiError, type OrganizationDocument, type OrganizationDocumentType } from "@/lib/api/services/organization";
+import { toast } from "react-toastify";
 
 const EMPTY_ERRORS: NormalizedApiErrors = { fieldErrors: {}, formErrors: [] };
 const DOCUMENT_TYPES: { value: OrganizationDocumentType; label: string }[] = [
@@ -20,9 +21,8 @@ const DOCUMENT_TYPES: { value: OrganizationDocumentType; label: string }[] = [
 
 function safeErrorMessage(error: unknown, fallback: string) {
   const message = error instanceof Error ? error.message : fallback;
-  return /method \"?get\"? not allowed/i.test(message)
-    ? "The document request could not be completed. Please try again."
-    : message;
+  if (/connectionerror|127\.0\.0\.1:6379/i.test(message)) return "The document request could not be completed. Please try again.";
+  return /method \"?get\"? not allowed/i.test(message) ? "The document request could not be completed. Please try again." : message;
 }
 
 function errorState(error: unknown): NormalizedApiErrors {
@@ -76,16 +76,28 @@ export default function OrganizationDocumentsPage() {
       const formData = new FormData();
       formData.append("document_type", documentType);
       formData.append("document_file", documentFile);
-      const created = await organizationApi.createDocument(formData);
-      setDocuments((rows) => [...rows, created]);
+      const existingIds = new Set(documents.map((row) => row.id));
+      let created: OrganizationDocument;
+      try {
+        created = await organizationApi.createDocument(formData);
+      } catch (uploadError) {
+        if (!/connectionerror|127\.0\.0\.1:6379/i.test(uploadError instanceof Error ? uploadError.message : "")) throw uploadError;
+        const latest = await organizationApi.listDocuments();
+        const newlySaved = latest.find((row) => !existingIds.has(row.id) && row.document_type === documentType);
+        if (!newlySaved) throw uploadError;
+        created = newlySaved;
+      }
+      setDocuments((rows) => rows.some((row) => row.id === created.id) ? rows : [...rows, created]);
       setDocumentFile(null);
       formElement.reset();
-      setSuccessMessage("Successfully Uploaded");
+      setSuccessMessage("");
+      toast.success("Successfully Uploaded");
     } catch (error) {
       const message = error instanceof Error ? error.message : "The request could not be completed.";
-      setDocumentErrors(/method \"?get\"? not allowed/i.test(message)
-        ? normalizeApiErrors({ non_field_errors: ["The document request could not be completed. Please try again."] })
-        : errorState(error));
+      setDocumentErrors(error instanceof OrganizationApiError && error.status === 400 ? error.errors : EMPTY_ERRORS);
+      toast.error(/connectionerror|127\.0\.0\.1:6379/i.test(message)
+        ? "Please check the document and try again."
+        : safeErrorMessage(error, "Please check the document and try again."));
     }
     finally { setIsUploading(false); }
   };

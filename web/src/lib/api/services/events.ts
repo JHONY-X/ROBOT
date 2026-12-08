@@ -33,8 +33,30 @@ export type EventInput = Pick<EventRecord, "title" | "description" | "location" 
 const root = "/api/events";
 const idPath = (id: number | string) => encodeURIComponent(String(id));
 
+async function listAllEvents() {
+  const events: EventRecord[] = [];
+  const visited = new Set<string>();
+  let path = `${root}/`;
+
+  while (path && !visited.has(path)) {
+    visited.add(path);
+    const payload = await backendApiRequest<EventRecord[] | { results?: EventRecord[]; next?: string | null }>(path);
+    if (Array.isArray(payload)) {
+      events.push(...payload);
+      break;
+    }
+
+    events.push(...(payload.results ?? []));
+    if (!payload.next) break;
+    const nextUrl = new URL(payload.next, "https://pagination.invalid");
+    path = `${root}/${nextUrl.search}`;
+  }
+
+  return events;
+}
+
 export const eventsService = {
-  list: async () => backendApiList(await backendApiRequest<EventRecord[] | { results?: EventRecord[] }>(`${root}/`)),
+  list: listAllEvents,
   get: (id: number | string) => backendApiRequest<EventRecord>(`${root}/${idPath(id)}/`),
   expressInterest: (id: number | string) => backendApiRequest<{ detail: string; is_interested: boolean }>(`${root}/${idPath(id)}/interest/`, { method: "POST" }),
   removeInterest: (id: number | string) => backendApiRequest<{ detail: string; is_interested: boolean }>(`${root}/${idPath(id)}/interest/`, { method: "DELETE" }),

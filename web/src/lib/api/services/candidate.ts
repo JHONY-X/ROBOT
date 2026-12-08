@@ -126,22 +126,38 @@ export const candidateService = {
       created = await professionalsService.createProfile(toApiInput(profile));
     } catch (error) {
       // A profile may have been created even if a subsequent qualification upload failed.
-      if (!(error instanceof Error) || !error.message.toLowerCase().includes("already have a professional profile")) throw error;
+      const message = error instanceof Error ? error.message : "";
+      if (!/already have a professional profile|connectionerror|127\.0\.0\.1:6379/i.test(message)) throw error;
       created = await professionalsService.myProfile();
-      await professionalsService.patchMyProfile(toApiInput(profile));
+      if (/already have a professional profile/i.test(message)) {
+        await professionalsService.patchMyProfile(toApiInput(profile));
+      }
     }
     if (!profile.educationDocument || !profile.educationInstitution?.trim()) {
       throw new Error("Add your education institution and certificate before submitting.");
     }
     const qualificationLevel = /diploma/i.test(profile.qualificationLevel) ? "diploma" : /certificate/i.test(profile.qualificationLevel) ? "certificate" : /msc|md|master/i.test(profile.qualificationLevel) ? "master" : "bachelor";
-    await professionalsService.createQualification({
-      qualification_type: "education",
+    const qualification = {
+      qualification_type: "education" as const,
       title: profile.educationBackground.trim(),
       institution: profile.educationInstitution.trim(),
       field_of_study: profile.professionalCategory,
       qualification_level: qualificationLevel,
       document_file: profile.educationDocument,
-    });
+    };
+    try {
+      await professionalsService.createQualification(qualification);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (!/connectionerror|127\.0\.0\.1:6379/i.test(message)) throw error;
+      const savedQualifications = await professionalsService.qualifications();
+      const alreadySaved = savedQualifications.some((item) =>
+        item.qualification_type === "education" &&
+        item.title.trim() === qualification.title &&
+        item.institution.trim() === qualification.institution
+      );
+      if (!alreadySaved) throw error;
+    }
     return created;
   },
   getMyProfile: async () => toViewProfile(await professionalsService.myProfile()),

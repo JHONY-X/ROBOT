@@ -5,6 +5,19 @@ import { BriefcaseBusiness } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
 import { recruitmentService, type CandidateRejection, type JobApplication } from "@/lib/api/services/recruitment";
+import { BackendApiError } from "@/lib/api/services/backend-request";
+
+function friendlyRequestError(reason: unknown) {
+  const message = reason instanceof Error ? reason.message : "Could not load requests.";
+  const details = reason instanceof BackendApiError ? JSON.stringify(reason.data) : "";
+  if (/you do not have permission to perform this action|permission denied/i.test(`${message} ${details}`)) {
+    return "Requests are unavailable for this account right now.";
+  }
+  if (/connectionerror|127\.0\.0\.1:6379/i.test(`${message} ${details}`)) {
+    return "Could not load requests. Please try again.";
+  }
+  return message;
+}
 
 export default function CandidateApplicationsPage() {
   const [items, setItems] = useState<JobApplication[]>([]);
@@ -18,12 +31,12 @@ export default function CandidateApplicationsPage() {
   useEffect(() => {
     void Promise.all([recruitmentService.professionalApplications(), recruitmentService.professionalRejections()])
       .then(([applications, rejectionRows]) => { setItems(applications); setRejections(rejectionRows); })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load requests."));
+      .catch((reason: unknown) => setError(friendlyRequestError(reason)));
   }, []);
   const respond = async (id: number, action: "accepted" | "declined") => {
     setBusyId(id); setError("");
     try { await recruitmentService.respond(id, { action }); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Could not respond to request."); }
+    catch (reason) { setError(friendlyRequestError(reason)); }
     finally { setBusyId(null); }
   };
   return <DashboardLayout role="candidate"><div className="mx-auto max-w-4xl space-y-6">

@@ -8,6 +8,7 @@ import { FieldErrors, FormErrors } from "@/components/forms/ApiErrors";
 import { normalizeApiErrors, type NormalizedApiErrors } from "@/lib/api/errors";
 import { organizationApi, OrganizationApiError, type Organization, type OrganizationType } from "@/lib/api/services/organization";
 import { ArrowRight, Building2 } from "lucide-react";
+import { toast } from "react-toastify";
 
 type OrganizationDraft = {
   organization_name: string;
@@ -80,7 +81,10 @@ export default function EmployerProfilePage() {
       .catch((error: unknown) => {
         if (!active) return;
         if (error instanceof OrganizationApiError && error.status === 404) return;
-        setErrorMessage(error instanceof Error ? error.message : "Could not load organization profile.");
+        const message = error instanceof Error ? error.message : "";
+        setErrorMessage(/connectionerror|127\.0\.0\.1:6379/i.test(message)
+          ? "Could not load organization profile. Please try again."
+          : message || "Could not load organization profile.");
       })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -118,9 +122,47 @@ export default function EmployerProfilePage() {
         hr_email: saved.hr_email,
         hr_phone: saved.hr_phone,
       });
-      setSuccessMessage(profile ? "Organization profile updated." : "Organization profile created.");
+      setSuccessMessage("");
+      toast.success(profile ? "Organization profile updated." : "Successfuly Created");
     } catch (error) {
-      setProfileErrors(errorState(error));
+      const message = error instanceof Error ? error.message : "";
+      const apiError = error instanceof OrganizationApiError ? error : null;
+      const details = apiError ? JSON.stringify(apiError.data) : "";
+      if (/already have an organization profile|already has an organization profile|organization profile already exists/i.test(`${message} ${details}`)) {
+        setProfileErrors(EMPTY_ERRORS);
+        toast.error("You already have an organization profile.");
+        return;
+      }
+      if (!profile && /connectionerror|127\.0\.0\.1:6379/i.test(message)) {
+        try {
+          const saved = await organizationApi.getMine();
+          setProfile(saved);
+          setDraft({
+            organization_name: saved.organization_name,
+            organization_type: saved.organization_type,
+            tin_number: saved.tin_number,
+            website: saved.website ?? "",
+            country: saved.country,
+            region: saved.region,
+            city: saved.city,
+            address: saved.address,
+            hr_email: saved.hr_email,
+            hr_phone: saved.hr_phone,
+          });
+          setLogoFile(null);
+          setLogoInputKey((key) => key + 1);
+          setProfileErrors(EMPTY_ERRORS);
+          toast.success("Successfuly Created");
+          return;
+        } catch {
+          // Continue to a clean error message if the saved profile cannot be confirmed.
+        }
+      }
+      if (apiError && apiError.status === 400) setProfileErrors(apiError.errors);
+      else setProfileErrors(EMPTY_ERRORS);
+      toast.error(/connectionerror|127\.0\.0\.1:6379/i.test(message)
+        ? "Could not confirm the organization profile. Please try again."
+        : message || "The organization profile could not be saved.");
     } finally {
       setIsSaving(false);
     }

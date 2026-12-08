@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { candidateService, CandidateProfile } from "@/lib/api/services/candidate";
 import { professionalsService, type Skill } from "@/lib/api/services/professionals";
 import { User, Briefcase, UploadCloud, CheckCircle2, ShieldCheck, ChevronRight, ChevronLeft } from "lucide-react";
+import { toast } from "react-toastify";
 
 const STEPS = [
   { id: 1, title: "Personal Info", icon: User },
@@ -32,7 +33,6 @@ export default function CandidateOnboardingPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submissionError, setSubmissionError] = useState("");
   const [availableSkills, setAvailableSkills] = useState<Skill[]>([]);
   const [photoPreview, setPhotoPreview] = useState("");
   const [photoError, setPhotoError] = useState("");
@@ -117,13 +117,13 @@ export default function CandidateOnboardingPage() {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    setSubmissionError("");
     try {
       await candidateService.submitProfile(profile);
+      toast.success("Upload Sucess");
       router.push("/candidate");
     } catch (error) {
       console.error("Candidate demo profile submission failed.", error);
-      setSubmissionError(error instanceof Error ? error.message : "Profile submission failed. Please try again.");
+      toast.error("Please check some of Documents");
     } finally {
       setIsSubmitting(false);
     }
@@ -331,7 +331,6 @@ export default function CandidateOnboardingPage() {
           )}
 
           {/* Navigation */}
-          {submissionError && <p role="alert" className="mt-6 text-sm text-red-700">{submissionError}</p>}
           <div className="flex justify-between items-center mt-8 pt-6 border-t border-slate-100">
             <Button variant="outline" onClick={handleBack} disabled={currentStep === 1 || isSubmitting} className="gap-2">
               <ChevronLeft className="w-4 h-4" /> Back

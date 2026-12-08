@@ -14,6 +14,9 @@ function getEventsError(reason: unknown) {
   if (reason instanceof Error && /permission to perform this action/i.test(reason.message)) {
     return "Events are available after your professional account has been verified.";
   }
+  if (reason instanceof Error && /connectionerror|127\.0\.0\.1:6379/i.test(reason.message)) {
+    return "Could not load events. Please try again.";
+  }
   return reason instanceof Error ? reason.message : "Could not load events. Please try again.";
 }
 
