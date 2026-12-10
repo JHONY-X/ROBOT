@@ -150,6 +150,7 @@ export default function AdminInvitationHistoryPage() {
                           <Button
                             type="button"
                             size="sm"
+                            className="bg-accent-600 font-extrabold tracking-wide text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-600 disabled:translate-y-0 disabled:opacity-50"
                             isLoading={busyId === invitation.id}
                             disabled={busyId !== null || !invitation.is_verified || typeof invitation.id !== "number"}
                             title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : !invitation.is_verified ? "Verify this email before sending the invitation." : undefined}

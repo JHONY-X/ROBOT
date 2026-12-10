@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { CalendarDays, Trash2, Users } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
@@ -29,15 +29,26 @@ export default function AdminEventsPage() {
   const [form, setForm] = useState<EventForm>(blankForm);
   const [editingEventId, setEditingEventId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [listUnavailable, setListUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const load = async () => setEvents(await eventsService.adminList());
-  useEffect(() => {
-    void eventsService.adminList().then(setEvents).catch((reason: unknown) => setError(cleanError(reason, "Could not load events.")));
+  const load = useCallback(async () => {
+    try {
+      setEvents(await eventsService.adminList());
+      setListUnavailable(false);
+    } catch {
+      // Keep successful create/update actions separate from a failed list refresh.
+      setListUnavailable(true);
+    }
   }, []);
 
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   const submitEvent = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       const input: EventInput = {
         ...form,
@@ -46,8 +57,15 @@ export default function AdminEventsPage() {
         end_date: new Date(form.end_date).toISOString(),
         registration_deadline: form.registration_deadline ? new Date(form.registration_deadline).toISOString() : null,
       };
-      if (editingEventId === null) await eventsService.create(input);
-      else await eventsService.update(editingEventId, input);
+      if (editingEventId === null) {
+        const created = await eventsService.create(input);
+        setEvents((current) => [created, ...current.filter((item) => item.id !== created.id)]);
+        setNotice("Event created successfully.");
+      } else {
+        const updated = await eventsService.update(editingEventId, input);
+        setEvents((current) => current.map((item) => item.id === updated.id ? updated : item));
+        setNotice("Event updated successfully.");
+      }
       setForm(blankForm);
       setEditingEventId(null);
       await load();
@@ -100,6 +118,8 @@ export default function AdminEventsPage() {
   return <DashboardLayout role="admin"><div className="mx-auto max-w-5xl space-y-6">
     <header><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><CalendarDays className="h-6 w-6 text-primary-700" /> Event Management</h1><p className="mt-1 text-sm text-slate-600">Create and edit events, update status, and review registrants.</p></header>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{notice}</p>}
+    {listUnavailable && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">The server is not allowing the event list to load. Successful event changes will still be shown here.</p>}
     <form onSubmit={submitEvent} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
       <h2 className="font-semibold text-slate-900 sm:col-span-2">{editingEventId === null ? "Create event" : "Edit event"}</h2>
       <input className={inputClass} placeholder="Event title" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
