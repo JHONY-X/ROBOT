@@ -49,7 +49,7 @@ export default function CandidateEventsPage() {
   };
 
   return <DashboardLayout role="candidate"><div className="mx-auto max-w-5xl space-y-6">
-    <header><h1 className="text-2xl font-bold text-slate-900">Events</h1><p className="mt-1 text-sm text-slate-600">Browse published events and manage your interest.</p></header>
+    <header><h1 className="text-2xl font-bold text-slate-900">Events</h1><p className="mt-1 text-sm text-slate-600">Browse published events and register to attend.</p></header>
     {error && <div role="alert" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-900">
       <p>{error}</p>
       {error !== "Events are available after your professional account has been verified." && <Button className="mt-3" variant="outline" onClick={() => void load()}>Try again</Button>}
@@ -59,7 +59,7 @@ export default function CandidateEventsPage() {
         <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-semibold text-slate-900">{event.title}</h2><span className="rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-800">{event.status}</span></div>
         <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">{event.description}</p>
         <div className="mt-4 space-y-2 text-sm text-slate-500"><p className="flex gap-2"><MapPin className="h-4 w-4" />{event.location}</p><p className="flex gap-2"><CalendarDays className="h-4 w-4" />{new Date(event.start_date).toLocaleString()} – {new Date(event.end_date).toLocaleString()}</p><p className="flex gap-2"><Users className="h-4 w-4" />{event.total_interested} interested</p></div>
-        <Button className="mt-5 w-full" variant={event.is_interested ? "outline" : "primary"} isLoading={busyId === event.id} onClick={() => void toggleInterest(event)}>{event.is_interested ? "Remove interest" : "I'm interested"}</Button>
+        <Button className="mt-5 w-full" variant={event.is_interested ? "outline" : "primary"} isLoading={busyId === event.id} onClick={() => void toggleInterest(event)}>{event.is_interested ? "Cancel registration" : "Register"}</Button>
       </article>)}
     </div>}
   </div></DashboardLayout>;

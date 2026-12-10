@@ -19,7 +19,6 @@ import {
   AlertTriangle,
   Briefcase,
   TrendingUp,
-  GraduationCap,
   MessageSquareText,
   Building2,
   UserPlus,
@@ -97,8 +96,6 @@ export function DashboardLayout({ children, role }: DashboardLayoutProps) {
       { name: "Recruitment controls", href: "/admin/recruitment", icon: Briefcase },
       { name: "Finance & Payments", href: "/admin/finance", icon: CreditCard },
       { name: "Placement Funnel", href: "/admin/placements", icon: TrendingUp },
-      { name: "Training Impact", href: "/admin/training", icon: GraduationCap },
-      { name: "Audit Logs", href: "/admin/audit", icon: History },
     ],
   };
 

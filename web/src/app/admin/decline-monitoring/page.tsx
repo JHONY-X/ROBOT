@@ -132,7 +132,6 @@ export default function AdminDeclineMonitoringPage() {
                         <div key={i} className="flex justify-between items-start bg-white p-3 rounded-lg border border-slate-200 text-sm">
                           <div>
                             <p className="font-medium text-slate-900">{history.employer}</p>
-                            <p className="text-slate-500 text-xs mt-0.5">Reason: {history.reason}</p>
                           </div>
                           <span className="text-xs text-slate-400">{history.date}</span>
                         </div>

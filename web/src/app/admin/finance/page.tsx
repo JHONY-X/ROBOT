@@ -11,7 +11,6 @@ type PlanDraft = {
   price: string;
   duration_days: string;
   hiring_limit: string;
-  interview_request_limit: string;
 };
 type AccountDraft = {
   account_type: PaymentAccount["account_type"];
@@ -21,7 +20,7 @@ type AccountDraft = {
   instructions: string;
 };
 
-const EMPTY_PLAN: PlanDraft = { name: "basic", description: "", price: "", duration_days: "30", hiring_limit: "", interview_request_limit: "" };
+const EMPTY_PLAN: PlanDraft = { name: "basic", description: "", price: "", duration_days: "30", hiring_limit: "" };
 const EMPTY_ACCOUNT: AccountDraft = { account_type: "bank", provider_name: "", account_identifier: "", account_holder_name: "", instructions: "" };
 
 export default function AdminFinancePage() {
@@ -90,7 +89,8 @@ export default function AdminFinancePage() {
         price: Number(draft.price),
         duration_days: Number(draft.duration_days),
         hiring_limit: Number(draft.hiring_limit),
-        interview_request_limit: Number(draft.interview_request_limit),
+        // The backend still requires this legacy field; mirror the visible hiring cap.
+        interview_request_limit: Number(draft.hiring_limit),
         is_active: true,
       });
       setPlans((rows) => [...rows, created].sort((a, b) => Number(a.price) - Number(b.price)));
@@ -103,7 +103,7 @@ export default function AdminFinancePage() {
   const editPlanField = (id: number, field: keyof SubscriptionPlan, value: string) => {
     setPlans((rows) => rows.map((plan) => plan.id !== id ? plan : {
       ...plan,
-      [field]: field === "price" || field === "duration_days" || field === "hiring_limit" || field === "interview_request_limit" ? Number(value) : value,
+      [field]: field === "price" || field === "duration_days" || field === "hiring_limit" ? Number(value) : value,
     }));
   };
 
@@ -123,6 +123,18 @@ export default function AdminFinancePage() {
       setPlans((rows) => rows.map((item) => item.id === plan.id ? updated : item));
       setSuccessMessage(`${updated.name} plan updated.`);
     } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Could not update plan."); }
+    finally { setBusyId(null); }
+  };
+
+  const togglePlan = async (plan: SubscriptionPlan) => {
+    setBusyId(plan.id);
+    setErrorMessage("");
+    setSuccessMessage("");
+    try {
+      const updated = await subscriptionService.updatePlan(plan.id, { is_active: !plan.is_active });
+      setPlans((rows) => rows.map((item) => item.id === plan.id ? updated : item));
+      setSuccessMessage(`${updated.name} plan ${updated.is_active ? "enabled" : "disabled"}.`);
+    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Could not change plan status."); }
     finally { setBusyId(null); }
   };
 
@@ -219,19 +231,17 @@ export default function AdminFinancePage() {
               <label className="text-xs font-medium text-slate-600">Plan name<select required value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value as PlanDraft["name"] }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{["basic", "silver", "gold", "premium"].map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
               <label className="text-xs font-medium text-slate-600">Price<input required type="number" min="0.01" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <label className="text-xs font-medium text-slate-600">Duration (days)<input required type="number" min="1" value={draft.duration_days} onChange={(event) => setDraft((current) => ({ ...current, duration_days: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-              <label className="text-xs font-medium text-slate-600">Hiring limit<input required type="number" min="0" value={draft.hiring_limit} onChange={(event) => setDraft((current) => ({ ...current, hiring_limit: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-              <label className="text-xs font-medium text-slate-600">Interview limit<input required type="number" min="0" value={draft.interview_request_limit} onChange={(event) => setDraft((current) => ({ ...current, interview_request_limit: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600">Hiring candidate<input required type="number" min="0" value={draft.hiring_limit} onChange={(event) => setDraft((current) => ({ ...current, hiring_limit: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <Button type="submit" className="self-end" isLoading={saving} disabled={saving}>Add plan</Button>
-              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Description<textarea required rows={2} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea required rows={2} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
             </form>
             {plans.map((plan) => <div key={plan.id} className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-6">
               <label className="text-xs font-medium text-slate-600">Name<select value={plan.name} onChange={(event) => editPlanField(plan.id, "name", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{["basic", "silver", "gold", "premium"].map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
               <label className="text-xs font-medium text-slate-600">Price<input type="number" min="0.01" step="0.01" value={plan.price} onChange={(event) => editPlanField(plan.id, "price", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <label className="text-xs font-medium text-slate-600">Duration (days)<input type="number" min="1" value={plan.duration_days} onChange={(event) => editPlanField(plan.id, "duration_days", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-              <label className="text-xs font-medium text-slate-600">Hiring limit<input type="number" min="0" value={plan.hiring_limit} onChange={(event) => editPlanField(plan.id, "hiring_limit", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-              <label className="text-xs font-medium text-slate-600">Interview limit<input type="number" min="0" value={plan.interview_request_limit} onChange={(event) => editPlanField(plan.id, "interview_request_limit", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
-              <div className="flex items-end gap-2"><Button type="button" size="sm" variant="outline" isLoading={busyId === plan.id} disabled={busyId !== null || saving} onClick={() => refreshPlan(plan.id)}>Reload</Button><Button type="button" size="sm" disabled={busyId !== null || saving} onClick={() => savePlan(plan)}>Save</Button><Button type="button" size="sm" variant="danger" disabled={busyId !== null || saving} onClick={() => deletePlan(plan)}>Delete</Button></div>
-              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Description<textarea rows={2} value={plan.description} onChange={(event) => editPlanField(plan.id, "description", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600">Hiring candidate<input type="number" min="0" value={plan.hiring_limit} onChange={(event) => editPlanField(plan.id, "hiring_limit", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <div className="flex flex-wrap items-end gap-2"><Button type="button" size="sm" variant="outline" isLoading={busyId === plan.id} disabled={busyId !== null || saving} onClick={() => refreshPlan(plan.id)}>Reload</Button><Button type="button" size="sm" disabled={busyId !== null || saving} onClick={() => savePlan(plan)}>Save</Button><Button type="button" size="sm" variant={plan.is_active ? "outline" : "primary"} disabled={busyId !== null || saving} onClick={() => void togglePlan(plan)}>{plan.is_active ? "Disable" : "Enable"}</Button><Button type="button" size="sm" variant="danger" disabled={busyId !== null || saving} onClick={() => deletePlan(plan)}>Delete</Button></div>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea rows={2} value={plan.description} onChange={(event) => editPlanField(plan.id, "description", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
             </div>)}
           </section>
 

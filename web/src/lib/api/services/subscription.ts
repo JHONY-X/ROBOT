@@ -91,7 +91,13 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
   const text = await response.text();
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!response.ok) throw new SubscriptionApiError(response.status, firstApiError(data, "The subscription request failed."), data);
+  if (!response.ok) {
+    const message = firstApiError(data, "The subscription request failed.");
+    const safeMessage = /method\s+["']?GET["']?\s+not allowed/i.test(message)
+      ? "Finance information is not available right now. Please try again."
+      : message;
+    throw new SubscriptionApiError(response.status, safeMessage, data);
+  }
   return data as T;
 }
 
