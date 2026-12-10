@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
-import { subscriptionService, type PaymentAccount, type PaymentTransaction, type SubscriptionPlan } from "@/lib/api/services/subscription";
+import { subscriptionService, splitPlanDescription, SUB_DESCRIPTION_SEPARATOR, type PaymentAccount, type PaymentTransaction, type SubscriptionPlan } from "@/lib/api/services/subscription";
 
 type PlanDraft = {
   name: SubscriptionPlan["name"];
   description: string;
+  sub_description: string;
   price: string;
   duration_days: string;
   hiring_limit: string;
@@ -20,7 +21,9 @@ type AccountDraft = {
   instructions: string;
 };
 
-const EMPTY_PLAN: PlanDraft = { name: "basic", description: "", price: "", duration_days: "30", hiring_limit: "" };
+const EMPTY_PLAN: PlanDraft = { name: "basic", description: "", sub_description: "", price: "", duration_days: "30", hiring_limit: "" };
+const joinPlanDescription = (description: string, subDescription: string) =>
+  subDescription.trim() ? `${description.trim()}${SUB_DESCRIPTION_SEPARATOR}${subDescription.trim()}` : description.trim();
 const EMPTY_ACCOUNT: AccountDraft = { account_type: "bank", provider_name: "", account_identifier: "", account_holder_name: "", instructions: "" };
 
 export default function AdminFinancePage() {
@@ -85,7 +88,7 @@ export default function AdminFinancePage() {
     try {
       const created = await subscriptionService.createPlan({
         name: draft.name,
-        description: draft.description.trim(),
+        description: joinPlanDescription(draft.description, draft.sub_description),
         price: Number(draft.price),
         duration_days: Number(draft.duration_days),
         hiring_limit: Number(draft.hiring_limit),
@@ -104,6 +107,15 @@ export default function AdminFinancePage() {
     setPlans((rows) => rows.map((plan) => plan.id !== id ? plan : {
       ...plan,
       [field]: field === "price" || field === "duration_days" || field === "hiring_limit" ? Number(value) : value,
+    }));
+  };
+
+  const editPlanDescription = (id: number, field: "description" | "sub_description", value: string) => {
+    setPlans((rows) => rows.map((plan) => {
+      if (plan.id !== id) return plan;
+      const current = splitPlanDescription(plan.description);
+      const updated = { ...current, [field]: value };
+      return { ...plan, description: joinPlanDescription(updated.description, updated.sub_description) };
     }));
   };
 
@@ -161,14 +173,14 @@ export default function AdminFinancePage() {
   };
 
   const editAccount = async (id: number) => {
-    setBusyId(id);
     setErrorMessage("");
-    try {
-      const account = await subscriptionService.getAdminPaymentAccount(id);
-      setAccountDraft({ account_type: account.account_type, provider_name: account.provider_name, account_identifier: account.account_identifier, account_holder_name: account.account_holder_name, instructions: account.instructions });
-      setEditingAccountId(id);
-    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "Could not load payment account."); }
-    finally { setBusyId(null); }
+    const account = accounts.find((row) => row.id === id);
+    if (!account) {
+      setErrorMessage("Could not find that payment account. Refresh the page and try again.");
+      return;
+    }
+    setAccountDraft({ account_type: account.account_type, provider_name: account.provider_name, account_identifier: account.account_identifier, account_holder_name: account.account_holder_name, instructions: account.instructions });
+    setEditingAccountId(id);
   };
 
   const submitAccount = async (event: FormEvent<HTMLFormElement>) => {
@@ -233,7 +245,8 @@ export default function AdminFinancePage() {
               <label className="text-xs font-medium text-slate-600">Duration (days)<input required type="number" min="1" value={draft.duration_days} onChange={(event) => setDraft((current) => ({ ...current, duration_days: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <label className="text-xs font-medium text-slate-600">Hiring candidate<input required type="number" min="0" value={draft.hiring_limit} onChange={(event) => setDraft((current) => ({ ...current, hiring_limit: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <Button type="submit" className="self-end" isLoading={saving} disabled={saving}>Add plan</Button>
-              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea required rows={2} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Description<textarea required rows={2} value={draft.description} onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea rows={2} value={draft.sub_description} onChange={(event) => setDraft((current) => ({ ...current, sub_description: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
             </form>
             {plans.map((plan) => <div key={plan.id} className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-6">
               <label className="text-xs font-medium text-slate-600">Name<select value={plan.name} onChange={(event) => editPlanField(plan.id, "name", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">{["basic", "silver", "gold", "premium"].map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
@@ -241,7 +254,8 @@ export default function AdminFinancePage() {
               <label className="text-xs font-medium text-slate-600">Duration (days)<input type="number" min="1" value={plan.duration_days} onChange={(event) => editPlanField(plan.id, "duration_days", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <label className="text-xs font-medium text-slate-600">Hiring candidate<input type="number" min="0" value={plan.hiring_limit} onChange={(event) => editPlanField(plan.id, "hiring_limit", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
               <div className="flex flex-wrap items-end gap-2"><Button type="button" size="sm" variant="outline" isLoading={busyId === plan.id} disabled={busyId !== null || saving} onClick={() => refreshPlan(plan.id)}>Reload</Button><Button type="button" size="sm" disabled={busyId !== null || saving} onClick={() => savePlan(plan)}>Save</Button><Button type="button" size="sm" variant={plan.is_active ? "outline" : "primary"} disabled={busyId !== null || saving} onClick={() => void togglePlan(plan)}>{plan.is_active ? "Disable" : "Enable"}</Button><Button type="button" size="sm" variant="danger" disabled={busyId !== null || saving} onClick={() => deletePlan(plan)}>Delete</Button></div>
-              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea rows={2} value={plan.description} onChange={(event) => editPlanField(plan.id, "description", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Description<textarea rows={2} value={splitPlanDescription(plan.description).description} onChange={(event) => editPlanDescription(plan.id, "description", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+              <label className="text-xs font-medium text-slate-600 sm:col-span-2 lg:col-span-6">Sub Description<textarea rows={2} value={splitPlanDescription(plan.description).sub_description} onChange={(event) => editPlanDescription(plan.id, "sub_description", event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
             </div>)}
           </section>
 

@@ -12,7 +12,7 @@ const inputClass = "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
 const cleanError = (reason: unknown, fallback: string) => {
   const message = reason instanceof Error ? reason.message : fallback;
   return /This information is unavailable right now\. Please try again\./i.test(message)
-    ? "Event information could not be loaded. Please refresh and try again."
+    ? "Could not load events. Please try again later."
     : message;
 };
 const toDateTimeInput = (value: string | null | undefined) => {

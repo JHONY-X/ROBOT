@@ -20,6 +20,14 @@ export type SubscriptionPlan = {
   updated_at: string;
 };
 
+export const SUB_DESCRIPTION_SEPARATOR = "\n\n--- ROHOBOT SUB DESCRIPTION ---\n\n";
+export const splitPlanDescription = (value: string) => {
+  const separatorIndex = value.indexOf(SUB_DESCRIPTION_SEPARATOR);
+  return separatorIndex < 0
+    ? { description: value, sub_description: "" }
+    : { description: value.slice(0, separatorIndex), sub_description: value.slice(separatorIndex + SUB_DESCRIPTION_SEPARATOR.length) };
+};
+
 export type PaymentAccount = {
   id: number;
   account_type: "bank" | "telebirr";

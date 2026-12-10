@@ -43,7 +43,7 @@ export default function AdminDeclineMonitoringPage() {
   }, []);
 
   const handleAction = async () => {
-    if (!candidateToClear || !adminNotes.trim() || confirmationName.trim() !== candidateToClear.name) return;
+    if (!candidateToClear || confirmationName.trim() !== candidateToClear.name) return;
     setIsClearingFlag(true);
     try {
       await declineMonitoringService.clearFlag(candidateToClear.id, adminNotes.trim());
@@ -152,7 +152,7 @@ export default function AdminDeclineMonitoringPage() {
                         <Button 
                           size="sm" 
                           className="bg-emerald-600 hover:bg-emerald-700"
-                          onClick={() => { setActionModalId(candidate.id); setConfirmationName(""); setAdminNotes(""); }}
+              onClick={() => { setActionModalId(candidate.id); setConfirmationName(""); setAdminNotes("Flag cleared by admin after identity confirmation."); }}
                         >
                           <ShieldCheck className="w-4 h-4 mr-1" /> Clear Flag
                         </Button>
@@ -178,19 +178,12 @@ export default function AdminDeclineMonitoringPage() {
             </div>
             <div className="p-6">
               <label className="mb-4 block text-sm font-medium text-slate-700">Type <span className="font-bold">{candidateToClear.name}</span> to confirm<input type="text" autoComplete="off" value={confirmationName} onChange={(event) => setConfirmationName(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-primary-500" /></label>
-              <textarea 
-                rows={4} 
-                value={adminNotes} 
-                onChange={(e) => setAdminNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 text-sm"
-                placeholder="e.g. Candidate provided valid medical reasons. Flag cleared."
-              />
             </div>
             <div className="p-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
               <Button variant="outline" disabled={isClearingFlag} onClick={() => { setActionModalId(null); setConfirmationName(""); }}>Cancel</Button>
               <Button 
                 onClick={handleAction} 
-                disabled={!adminNotes.trim() || confirmationName.trim() !== candidateToClear.name || isClearingFlag}
+                disabled={confirmationName.trim() !== candidateToClear.name || isClearingFlag}
                 variant="primary"
                 isLoading={isClearingFlag}
               >

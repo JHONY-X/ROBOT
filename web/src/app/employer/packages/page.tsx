@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Building2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SignOutButton } from "@/components/layout/SignOutButton";
-import { subscriptionService, type SubscriptionPlan } from "@/lib/api/services/subscription";
+import { subscriptionService, splitPlanDescription, type SubscriptionPlan } from "@/lib/api/services/subscription";
 import { organizationApi, type VerificationStatus } from "@/lib/api/services/organization";
 
 export default function EmployerPackagesPage() {
@@ -72,7 +72,7 @@ export default function EmployerPackagesPage() {
                   <div className="flex items-start justify-between"><span className="text-lg font-bold capitalize text-slate-900">{plan.name}</span>{selectedPlanId === plan.id && <CheckCircle2 className="h-5 w-5 text-primary-700" aria-label="Selected" />}</div>
                   <p className="mt-2 text-2xl font-bold text-primary-800">{Number(plan.price).toLocaleString()} ETB</p>
                   <p className="mt-1 text-sm text-slate-600">{plan.duration_days} days</p>
-                  <p className="mt-4 text-sm text-slate-700">{plan.description}</p>
+                  <p className="mt-4 text-sm text-slate-700">{splitPlanDescription(plan.description).description}{splitPlanDescription(plan.description).sub_description && <span className="mt-1 block font-medium">{splitPlanDescription(plan.description).sub_description}</span>}</p>
                   <ul className="mt-4 space-y-1 text-sm text-slate-600"><li>{plan.hiring_limit} hiring slots</li><li>{plan.interview_request_limit} interview requests</li></ul>
                 </label>
               ))}

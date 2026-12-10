@@ -7,7 +7,7 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/Button";
 import { CreditCard, FileText, RefreshCw } from "lucide-react";
 import { organizationApi, type VerificationStatus } from "@/lib/api/services/organization";
-import { subscriptionService, type PaymentTransaction, type Subscription, type SubscriptionPlan } from "@/lib/api/services/subscription";
+import { subscriptionService, splitPlanDescription, type PaymentTransaction, type Subscription, type SubscriptionPlan } from "@/lib/api/services/subscription";
 
 export default function EmployerSubscriptionPage() {
   const router = useRouter();
@@ -94,7 +94,7 @@ export default function EmployerSubscriptionPage() {
                     {isPopular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Most popular</span>}
                     <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${isPopular ? "text-emerald-300" : "text-emerald-700"}`}>Healthcare plan</p>
                     <h3 className="mt-2 text-xl font-bold capitalize">{plan.name}</h3>
-                    <p className={`mt-2 min-h-10 text-sm ${isPopular ? "text-emerald-100/80" : "text-slate-600"}`}>{plan.description}</p>
+                    <p className={`mt-2 min-h-10 text-sm ${isPopular ? "text-emerald-100/80" : "text-slate-600"}`}>{splitPlanDescription(plan.description).description}{splitPlanDescription(plan.description).sub_description && <span className="mt-1 block font-medium">{splitPlanDescription(plan.description).sub_description}</span>}</p>
                     <p className="mt-5 text-2xl font-bold">{Number(plan.price).toLocaleString()} <span className={`text-sm font-medium ${isPopular ? "text-emerald-200" : "text-slate-500"}`}>ETB</span></p>
                     <p className={`mt-1 text-xs ${isPopular ? "text-emerald-200" : "text-slate-500"}`}>for {plan.duration_days} days</p>
                     <ul className={`mt-5 flex-1 space-y-2 border-t pt-4 text-sm ${isPopular ? "border-white/15 text-emerald-50" : "border-slate-100 text-slate-600"}`}>

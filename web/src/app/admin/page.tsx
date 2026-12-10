@@ -133,9 +133,6 @@ export default function AdminMasterDashboard() {
   return (
     <DashboardLayout role="admin">
       <div className="space-y-6">
-        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Demonstration dashboard: the current metrics use local sample data and are not operational reports.
-        </div>
         {loadError && (
           <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {loadError}
