@@ -135,7 +135,7 @@ export default function AdminInvitationHistoryPage() {
                       <th className="px-4 py-3">Email verified</th>
                       <th className="px-4 py-3">Invitation sent</th>
                       <th className="px-4 py-3">Expires</th>
-                      <th className="px-4 py-3">Actions</th>
+                      <th className="sticky right-0 z-10 min-w-28 bg-slate-50 px-4 py-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -146,11 +146,11 @@ export default function AdminInvitationHistoryPage() {
                         <td className="px-4 py-3">{invitation.is_verified ? "Verified" : "Unverified"}</td>
                         <td className="px-4 py-3">{invitation.is_sent ? "Sent" : "Not sent"}</td>
                         <td className="px-4 py-3">{invitation.expires_date ? new Date(invitation.expires_date).toLocaleString() : "—"}</td>
-                        <td className="px-4 py-3">
+                        <td className="sticky right-0 z-10 bg-white px-4 py-3 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]">
                           <Button
                             type="button"
                             size="sm"
-                            className="bg-accent-600 font-extrabold tracking-wide text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-accent-600 disabled:translate-y-0 disabled:opacity-50"
+                            className="min-w-24 border border-accent-700 bg-accent-600 font-bold tracking-wide text-white shadow-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-accent-700 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:border-slate-300 disabled:bg-slate-400 disabled:text-white disabled:opacity-100"
                             isLoading={busyId === invitation.id}
                             disabled={busyId !== null || !invitation.is_verified || typeof invitation.id !== "number"}
                             title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : !invitation.is_verified ? "Verify this email before sending the invitation." : undefined}
