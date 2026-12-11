@@ -63,7 +63,11 @@ export default function AdminInvitationHistoryPage() {
   }, [refresh]);
 
   const sendInvitation = async (invitation: Invitation) => {
-    if (typeof invitation.id !== "number") return;
+    if (typeof invitation.id !== "number") {
+      setNotice("");
+      setErrorMessage("Cannot send this invitation because the API response is missing its ID. The backend must include an invitation ID before it can be sent or resent.");
+      return;
+    }
     const id = invitation.id;
     setBusyId(id);
     setErrorMessage("");
@@ -158,9 +162,9 @@ export default function AdminInvitationHistoryPage() {
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="min-w-24 text-accent-700 hover:bg-accent-50 hover:text-accent-800 focus-visible:ring-accent-500 disabled:text-slate-400 disabled:hover:bg-transparent"
+                              className="min-w-24 text-accent-700 hover:bg-accent-50 hover:text-accent-800"
                               isLoading={busyId === invitation.id}
-                              disabled={busyId !== null || typeof invitation.id !== "number"}
+                              disabled={busyId !== null}
                               title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : undefined}
                               onClick={() => void sendInvitation(invitation)}
                             >
