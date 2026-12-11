@@ -20,6 +20,10 @@ function invitationErrorMessage(error: unknown, fallback: string) {
 
 type InvitationFilter = "all" | "verified" | "unverified" | "sent";
 
+function invitationWasSent(invitation: Invitation) {
+  return invitation.is_sent || invitation.is_verified;
+}
+
 const FILTERS: { value: InvitationFilter; label: string }[] = [
   { value: "all", label: "All invitations" },
   { value: "verified", label: "Email verified" },
@@ -38,7 +42,7 @@ export default function AdminInvitationHistoryPage() {
   const filteredInvitations = invitations.filter((invitation) => {
     if (filter === "verified") return invitation.is_verified;
     if (filter === "unverified") return !invitation.is_verified;
-    if (filter === "sent") return invitation.is_sent;
+    if (filter === "sent") return invitationWasSent(invitation);
     return true;
   });
 
@@ -139,28 +143,33 @@ export default function AdminInvitationHistoryPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredInvitations.map((invitation) => (
-                      <tr key={invitation.id ?? invitation.email_address}>
-                        <td className="px-4 py-3 font-medium text-slate-900">{invitation.full_name}</td>
-                        <td className="px-4 py-3">{invitation.email_address}</td>
-                        <td className="px-4 py-3">{invitation.is_verified ? "Verified" : "Unverified"}</td>
-                        <td className="px-4 py-3">{invitation.is_sent ? "Sent" : "Not sent"}</td>
-                        <td className="px-4 py-3">{invitation.expires_date ? new Date(invitation.expires_date).toLocaleString() : "—"}</td>
-                        <td className="sticky right-0 z-10 bg-white px-4 py-3 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]">
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="min-w-24 border border-accent-700 bg-accent-600 font-bold tracking-wide text-white shadow-md transition-all duration-150 hover:-translate-y-0.5 hover:bg-accent-700 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 disabled:translate-y-0 disabled:border-slate-300 disabled:bg-slate-400 disabled:text-white disabled:opacity-100"
-                            isLoading={busyId === invitation.id}
-                            disabled={busyId !== null || !invitation.is_verified || typeof invitation.id !== "number"}
-                            title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : !invitation.is_verified ? "Verify this email before sending the invitation." : undefined}
-                            onClick={() => void sendInvitation(invitation)}
-                          >
-                            {invitation.is_sent ? "Resend" : "Send"}
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredInvitations.map((invitation) => {
+                      const wasSent = invitationWasSent(invitation);
+
+                      return (
+                        <tr key={invitation.id ?? invitation.email_address}>
+                          <td className="px-4 py-3 font-medium text-slate-900">{invitation.full_name}</td>
+                          <td className="px-4 py-3">{invitation.email_address}</td>
+                          <td className="px-4 py-3">{invitation.is_verified ? "Verified" : "Unverified"}</td>
+                          <td className="px-4 py-3">{wasSent ? "Sent" : "Not sent"}</td>
+                          <td className="px-4 py-3">{invitation.expires_date ? new Date(invitation.expires_date).toLocaleString() : "—"}</td>
+                          <td className="sticky right-0 z-10 bg-white px-4 py-3 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="min-w-24 text-accent-700 hover:bg-accent-50 hover:text-accent-800 focus-visible:ring-accent-500 disabled:text-slate-400 disabled:hover:bg-transparent"
+                              isLoading={busyId === invitation.id}
+                              disabled={busyId !== null || typeof invitation.id !== "number"}
+                              title={typeof invitation.id !== "number" ? "The invitation API did not provide an identifier." : undefined}
+                              onClick={() => void sendInvitation(invitation)}
+                            >
+                              {invitation.is_verified ? "Resend" : "Send"}
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
