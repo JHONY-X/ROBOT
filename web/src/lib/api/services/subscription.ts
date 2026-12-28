@@ -83,8 +83,8 @@ export type Subscription = {
   status: "pending" | "active" | "rejected" | "expired" | "cancelled" | "suspended";
   start_date: string | null;
   end_date: string | null;
-  history: SubscriptionHistoryEntry[];
-  payment_transactions: PaymentTransaction[];
+  history?: SubscriptionHistoryEntry[];
+  payment_transactions?: PaymentTransaction[];
   created_at: string;
   updated_at: string;
 };
@@ -101,26 +101,65 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   if (!response.ok) {
     const message = firstApiError(data, "The subscription request failed.");
-    const safeMessage = /method\s+["']?GET["']?\s+not allowed/i.test(message)
+    const apiMessage = /method\s+["']?GET["']?\s+not allowed/i.test(message)
       ? "Finance information is not available right now. Please try again."
       : message;
+    const safeMessage = `${path} failed (${response.status}): ${apiMessage}`;
     throw new SubscriptionApiError(response.status, safeMessage, data);
   }
   return data as T;
 }
 
+async function listPlans(): Promise<SubscriptionPlan[]> {
+  const plans: SubscriptionPlan[] = [];
+  const visited = new Set<string>();
+  let path = "plans/";
+  while (path && !visited.has(path)) {
+    visited.add(path);
+    const payload = await request<SubscriptionPlan[] | { results?: SubscriptionPlan[]; next?: string | null }>(path);
+    if (Array.isArray(payload)) {
+      plans.push(...payload);
+      break;
+    }
+    plans.push(...(payload.results ?? []));
+    if (!payload.next) break;
+    const nextUrl = new URL(payload.next, "https://pagination.invalid");
+    path = `plans/${nextUrl.search}`;
+  }
+  return plans;
+}
+
+async function listAdminSubscriptions(): Promise<Subscription[]> {
+  const payload = await request<Subscription[] | { results?: Subscription[] }>("admin/subscriptions/");
+  return Array.isArray(payload) ? payload : payload.results ?? [];
+}
+
+async function listPayments(): Promise<PaymentTransaction[]> {
+  const payload = await request<PaymentTransaction[] | { results?: PaymentTransaction[]; payments?: PaymentTransaction[]; data?: PaymentTransaction[] }>("payments/");
+  if (Array.isArray(payload)) return payload;
+  return payload.results ?? payload.payments ?? payload.data ?? [];
+}
+
+async function listAdminPayments(): Promise<PaymentTransaction[]> {
+  const payload = await request<PaymentTransaction[] | { results?: PaymentTransaction[]; payments?: PaymentTransaction[]; data?: PaymentTransaction[] }>("admin/payments/");
+  if (Array.isArray(payload)) return payload;
+  return payload.results ?? payload.payments ?? payload.data ?? [];
+}
+
 export const subscriptionService = {
-  listPlans: () => request<SubscriptionPlan[]>("plans/"),
+  listPlans,
+  listActivePlans: async () => (await listPlans()).filter((plan) => plan.is_active),
   getPlan: (id: number) => request<SubscriptionPlan>(`plans/${id}/`),
   createPlan: (input: Omit<SubscriptionPlan, "id" | "created_at" | "updated_at">) => request<SubscriptionPlan>("plans/", "POST", input),
   updatePlan: (id: number, input: Partial<Omit<SubscriptionPlan, "id" | "created_at" | "updated_at">>) => request<SubscriptionPlan>(`plans/${id}/`, "PATCH", input),
-  deletePlan: (id: number) => request<{ message?: string; error?: string }>(`plans/${id}/`, "DELETE"),
   listPaymentAccounts: () => request<PaymentAccount[]>("payment-accounts/"),
-  listPayments: () => request<PaymentTransaction[]>("payments/"),
+  listPayments,
+  listAdminPayments,
   submitPayment: (input: { plan_id: number; payment_account: number; payment_method: "bank_transfer" | "telebirr"; transaction_reference: string; receipt_url: string }) => request<{ detail: string; subscription: Subscription; payment: PaymentTransaction }>("payments/", "POST", input),
   currentSubscriptions: () => request<Subscription[]>(""),
+  listAdminSubscriptions,
   getSubscription: (id: number) => request<Subscription>(`${id}/`),
-  listAdminPaymentAccounts: () => request<PaymentAccount[]>("admin/payment-accounts/"),
+  listAdminPaymentAccounts: () => request<PaymentAccount[]>("payment-accounts/"),
   createAdminPaymentAccount: (input: Omit<PaymentAccount, "id">) => request<PaymentAccount>("admin/payment-accounts/", "POST", input),
   getAdminPaymentAccount: (id: number) => request<PaymentAccount>(`admin/payment-accounts/${id}/`),
   updateAdminPaymentAccount: (id: number, input: Partial<Omit<PaymentAccount, "id">>) => request<PaymentAccount>(`admin/payment-accounts/${id}/`, "PATCH", input),

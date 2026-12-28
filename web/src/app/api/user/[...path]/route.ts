@@ -10,6 +10,7 @@ const ROUTES: Record<string, RouteConfig> = {
   "register/": { method: "POST" },
   "logout/": { method: "POST", authenticated: true },
   "refresh/": { method: "POST" },
+  "profile/": { method: "GET", authenticated: true },
   "change-profile/": { method: "PUT", authenticated: true },
   "change-password/": { method: "PATCH", authenticated: true },
   "forget-password/": { method: "POST" },
@@ -45,7 +46,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
   const config = ROUTES[endpoint];
   const resetMatch = path.length === 3 && path[0] === "reset-password-confirm";
 
-  if ((!config && !resetMatch) || (config && request.method !== config.method) || (resetMatch && request.method !== "GET")) {
+  const changeProfileGet = endpoint === "change-profile/" && request.method === "GET";
+  if ((!config && !resetMatch) || (config && request.method !== config.method && !changeProfileGet) || (resetMatch && request.method !== "GET")) {
     return NextResponse.json({ error: "Unsupported user API endpoint." }, { status: 404 });
   }
 

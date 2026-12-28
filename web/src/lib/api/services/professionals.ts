@@ -28,9 +28,18 @@ export interface WorkExperience {
   updated_at: string;
 }
 
+export interface ProfessionalUserSummary {
+  id?: number;
+  first_name?: string;
+  middle_name?: string;
+  last_name?: string;
+  email_address?: string;
+  phone_number?: string;
+}
+
 export interface ProfessionalProfile {
   id: number;
-  user: number;
+  user: number | ProfessionalUserSummary;
   profile_picture: string;
   date_of_birth: string;
   gender: "male" | "female";
@@ -46,10 +55,20 @@ export interface ProfessionalProfile {
   availability_status: "available" | "unavailable" | "employed";
   employment_preference: "full_time" | "part_time" | "contract" | "temporary" | "any";
   verification_status: "pending" | "verified" | "rejected";
+  rejection_count?: number;
   consent_to_data_processing: boolean;
   full_name?: string;
+  first_name?: string;
+  last_name?: string;
   qualifications?: Qualification[];
   work_experiences?: WorkExperience[];
+}
+
+export interface ProfessionalProfilePage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ProfessionalProfile[];
 }
 
 export interface Skill {
@@ -74,6 +93,13 @@ export interface WorkExperienceInput extends Omit<WorkExperience, "id" | "profes
   experience_letter?: File;
 }
 
+export function availabilityErrorMessage(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : fallback;
+  if (/already have a pending availability change request/i.test(message)) return "You already have a pending request.";
+  if (/availability cannot be changed from .* to .*not permitted/i.test(message)) return "That availability change isn’t allowed.";
+  return message;
+}
+
 function fileForm(input: object) {
   const form = new FormData();
   for (const [key, value] of Object.entries(input)) {
@@ -93,7 +119,22 @@ export const professionalsService = {
   myProfile: () => backendApiRequest<ProfessionalProfile>(`${root}/profile/me/`),
   updateMyProfile: (input: Partial<ProfessionalProfileInput>) => backendApiRequest<ProfessionalProfile>(`${root}/profile/me/`, { method: "PUT", body: fileForm(input) }),
   patchMyProfile: (input: Partial<ProfessionalProfileInput>) => backendApiRequest<ProfessionalProfile>(`${root}/profile/me/`, { method: "PATCH", body: fileForm(input) }),
-  candidates: async () => backendApiList(await backendApiRequest<ProfessionalProfile[] | { results?: ProfessionalProfile[] }>(`${root}/candidate/`)),
+  candidatesPage: async (page = 1, pageSize = 25): Promise<ProfessionalProfilePage> => {
+    const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+    const payload = await backendApiRequest<ProfessionalProfile[] | Partial<ProfessionalProfilePage>>(`${root}/candidate/?${params}`);
+    if (Array.isArray(payload)) {
+      return { count: payload.length, next: null, previous: null, results: payload };
+    }
+    return {
+      count: payload.count ?? payload.results?.length ?? 0,
+      next: payload.next ?? null,
+      previous: payload.previous ?? null,
+      results: payload.results ?? [],
+    };
+  },
+  candidates: async () => {
+    return (await professionalsService.candidatesPage()).results;
+  },
   qualifications: async () => backendApiList(await backendApiRequest<Qualification[] | { results?: Qualification[] }>(`${root}/qualifications/`)),
   createQualification: (input: QualificationInput) => backendApiRequest<Qualification>(`${root}/qualifications/`, { method: "POST", body: fileForm(input) }),
   getQualification: (id: number | string) => backendApiRequest<Qualification>(resource("qualifications", id)),
@@ -114,6 +155,7 @@ export const professionalsService = {
   deleteExperience: (id: number | string) => backendApiRequest<null>(resource("experiences", id), { method: "DELETE" }),
   adminProfiles: async () => backendApiList(await backendApiRequest<ProfessionalProfile[] | { results?: ProfessionalProfile[] }>(`${root}/admin/profiles/`)),
   adminProfile: (id: number | string) => backendApiRequest<ProfessionalProfile>(`${root}/admin/profiles/${encodeURIComponent(String(id))}/`),
+  changeAvailability: (id: number | string, availability_status: ProfessionalProfile["availability_status"]) => backendApiRequest<unknown>(`${root}/professionals/${encodeURIComponent(String(id))}/change-availability/`, { method: "POST", ...jsonBody({ availability_status }) }),
   verifyProfile: (id: number | string, verification_status: ProfessionalProfile["verification_status"]) => backendApiRequest<{ message: string; data: ProfessionalProfile }>(`${root}/admin/profiles/${encodeURIComponent(String(id))}/verification/`, { method: "PATCH", ...jsonBody({ verification_status }) }),
   adminQualifications: async () => backendApiList(await backendApiRequest<Qualification[] | { results?: Qualification[] }>(`${root}/admin/qualifications/`)),
   adminExperiences: async () => backendApiList(await backendApiRequest<WorkExperience[] | { results?: WorkExperience[] }>(`${root}/admin/experiences/`)),

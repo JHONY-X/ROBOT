@@ -3,26 +3,26 @@
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { CandidateCard } from "@/components/employer/CandidateCard";
-import { employerService, MatchedCandidate } from "@/lib/api/services/employer";
+import { InterviewRequestModal } from "@/components/employer/InterviewRequestModal";
+import { DEFAULT_SEARCH_CRITERIA, employerService, MatchedCandidate } from "@/lib/api/services/employer";
 import { Bookmark } from "lucide-react";
 
 export default function SavedCandidatesPage() {
   const [savedCandidates, setSavedCandidates] = useState<MatchedCandidate[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedCandidate, setSelectedCandidate] = useState<MatchedCandidate | null>(null);
 
   useEffect(() => {
     const fetchSaved = async () => {
-      // Search with empty criteria to get all verified candidates, then filter by saved
-      const all = await employerService.searchCandidates({
-        query: "",
-        category: "",
-        qualification: "",
-        location: "",
-        minExperience: 0,
-        workArrangement: "",
-      });
-      setSavedCandidates(all.filter(c => c.isSaved));
-      setIsLoading(false);
+      try {
+        // Search with empty criteria to get all verified candidates, then filter by saved
+        const all = await employerService.searchCandidates(DEFAULT_SEARCH_CRITERIA);
+        setSavedCandidates(all.filter(c => c.isSaved));
+      } catch {
+        setSavedCandidates([]);
+      } finally {
+        setIsLoading(false);
+      }
     };
     fetchSaved();
   }, []);
@@ -51,7 +51,7 @@ export default function SavedCandidatesPage() {
               <CandidateCard 
                 key={candidate.id} 
                 candidate={candidate} 
-                onRequestInterview={() => {}} // Add modal hookup here
+                onRequestInterview={setSelectedCandidate}
                 onSave={async (id) => {
                   await employerService.toggleSaveCandidate(id);
                   // Optimistically remove from UI
@@ -62,6 +62,12 @@ export default function SavedCandidatesPage() {
           </div>
         )}
       </div>
+      <InterviewRequestModal
+        isOpen={!!selectedCandidate}
+        onClose={() => setSelectedCandidate(null)}
+        candidateId={selectedCandidate?.id || ""}
+        candidateName={selectedCandidate?.name || ""}
+      />
     </DashboardLayout>
   );
 }

@@ -7,13 +7,15 @@ type RouteRule = { pattern: RegExp; methods: string[] };
 
 const ROUTES: RouteRule[] = [
   { pattern: /^plans\/$/, methods: ["GET", "POST"] },
-  { pattern: /^plans\/\d+\/$/, methods: ["GET", "PATCH", "DELETE"] },
+  { pattern: /^plans\/\d+\/$/, methods: ["GET", "PATCH"] },
   { pattern: /^payment-accounts\/$/, methods: ["GET"] },
   { pattern: /^payments\/$/, methods: ["GET", "POST"] },
   { pattern: /^$/, methods: ["GET"] },
   { pattern: /^\d+\/$/, methods: ["GET"] },
-  { pattern: /^admin\/payment-accounts\/$/, methods: ["GET", "POST"] },
-  { pattern: /^admin\/payment-accounts\/\d+\/$/, methods: ["GET", "PATCH", "DELETE"] },
+  { pattern: /^admin\/payment-accounts\/$/, methods: ["POST"] },
+  { pattern: /^admin\/payment-accounts\/\d+\/$/, methods: ["PATCH", "DELETE"] },
+  { pattern: /^admin\/subscriptions\/$/, methods: ["GET"] },
+  { pattern: /^admin\/payments\/$/, methods: ["GET"] },
   { pattern: /^admin\/payments\/pending\/$/, methods: ["GET"] },
   { pattern: /^admin\/payments\/\d+\/(approve|reject)\/$/, methods: ["POST"] },
 ];
@@ -48,14 +50,29 @@ async function handle(request: NextRequest, context: { params: Promise<{ path?: 
   const refresh = request.cookies.get("rohobot_refresh_token")?.value;
   if (!access) return NextResponse.json({ error: "Sign-in is required." }, { status: 401 });
 
-  const body = request.method === "GET" || request.method === "DELETE" ? undefined : await request.text();
+  let body: string | undefined;
+  let requestFields: string[] = [];
+  if (request.method !== "GET" && request.method !== "DELETE") {
+    const rawBody = await request.text();
+    if (rawBody.trim()) {
+      try {
+        const parsedBody: unknown = JSON.parse(rawBody);
+        body = JSON.stringify(parsedBody);
+        if (parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)) {
+          requestFields = Object.keys(parsedBody);
+        }
+      } catch {
+        return NextResponse.json({ error: "The request body must be valid JSON." }, { status: 400 });
+      }
+    }
+  }
   const send = (token: string) => backendRequest(`/subscriptions/${endpoint}`, {
     method: request.method,
     headers: {
-      ...(body ? { "Content-Type": request.headers.get("content-type") ?? "application/json" } : {}),
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       Authorization: `Bearer ${token}`,
     },
-    body: body || undefined,
+    body,
   });
 
   let response = await send(access);
@@ -68,7 +85,11 @@ async function handle(request: NextRequest, context: { params: Promise<{ path?: 
   const payload = await readBackendBody(response);
   const result = response.ok
     ? response.status === 204 ? new NextResponse(null, { status: response.status }) : NextResponse.json(payload, { status: response.status })
-    : NextResponse.json({ error: backendErrorMessage(payload, "The subscription request failed."), details: payload }, { status: response.status });
+    : NextResponse.json({
+        error: backendErrorMessage(payload, "The subscription request failed."),
+        details: payload,
+        ...(request.method !== "GET" && request.method !== "DELETE" ? { request_fields: requestFields } : {}),
+      }, { status: response.status });
 
   const retryAfter = response.headers.get("retry-after");
   if (retryAfter) result.headers.set("Retry-After", retryAfter);

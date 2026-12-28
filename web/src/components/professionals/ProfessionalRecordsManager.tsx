@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { FileCheck2, Pencil, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   professionalsService,
@@ -32,11 +32,15 @@ const emptyExperience: WorkExperienceInput = {
 type ProfessionalRecordsManagerProps = {
   qualifications: Qualification[];
   workExperiences: WorkExperience[];
+  activeForm: "qualification" | "experience";
+  onClose: () => void;
 };
 
 export function ProfessionalRecordsManager({
   qualifications: initialQualifications,
   workExperiences: initialExperiences,
+  activeForm,
+  onClose,
 }: ProfessionalRecordsManagerProps) {
   const [qualifications, setQualifications] = useState(initialQualifications);
   const [experiences, setExperiences] = useState(initialExperiences);
@@ -155,14 +159,17 @@ export function ProfessionalRecordsManager({
   };
 
   return (
-    <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">Qualifications &amp; work experience</h2>
-        <p className="mt-1 text-sm text-slate-600">Manage the records used for verification and matching.</p>
+    <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-slate-900">{activeForm === "qualification" ? "Add qualification" : "Add work experience"}</h2>
+          <p className="mt-1 text-sm text-slate-600">Manage the records used for verification and matching.</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" aria-label="Close add form" onClick={onClose} className="shrink-0 gap-1.5"><X className="h-4 w-4" /><span className="hidden sm:inline">Close</span></Button>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3">
+      <div className="mx-auto w-full max-w-2xl">
+        {activeForm === "qualification" && <div className="space-y-3">
           <h3 className="font-medium">Qualifications</h3>
           {qualifications.map((row) => (
             <article key={row.id} className="flex items-start justify-between gap-3 rounded-lg border p-3">
@@ -177,8 +184,8 @@ export function ProfessionalRecordsManager({
               </div>
             </article>
           ))}
-          <form onSubmit={saveQualification} className="space-y-2 rounded-lg border border-dashed p-3">
-            <h4 className="text-sm font-semibold">{editingQualification ? "Update qualification" : "Add qualification"}</h4>
+          {activeForm === "qualification" && <form onSubmit={saveQualification} className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <div><h4 className="text-sm font-semibold text-slate-900">{editingQualification ? "Update qualification" : "Add qualification"}</h4><p className="mt-1 text-xs text-slate-500">Add your credential details and attach a supporting certificate.</p></div>
             <select className={fieldClass} value={qualificationForm.qualification_type} onChange={(event) => setQualificationForm({ ...qualificationForm, qualification_type: event.target.value as QualificationInput["qualification_type"] })}>
               <option value="education">Education</option><option value="certification">Certification</option><option value="training">Training</option><option value="other">Other</option>
             </select>
@@ -188,17 +195,24 @@ export function ProfessionalRecordsManager({
             <select required className={fieldClass} value={qualificationForm.qualification_level ?? ""} onChange={(event) => setQualificationForm({ ...qualificationForm, qualification_level: event.target.value as QualificationInput["qualification_level"] })}>
               <option value="">Qualification level</option><option value="certificate">Certificate</option><option value="diploma">Diploma</option><option value="bachelor">Bachelor&apos;s degree</option><option value="master">Master&apos;s degree</option><option value="phd">PhD</option>
             </select>
-            <label className="block text-xs text-slate-600">Certificate file {editingQualification ? "(choose to replace)" : "*"}
-              <input required={!editingQualification} type="file" accept=".pdf,.jpg,.jpeg,.png" className="mt-1 block w-full text-sm" onChange={(event) => setQualificationForm({ ...qualificationForm, document_file: event.target.files?.[0] })} />
-            </label>
+            <div>
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">Certificate file {editingQualification ? <span className="font-normal text-slate-500">(optional replacement)</span> : <span className="text-red-600">*</span>}</span>
+              {editingQualification && qualifications.find((row) => row.id === editingQualification)?.document_file && <a href={qualifications.find((row) => row.id === editingQualification)?.document_file ?? undefined} target="_blank" rel="noreferrer" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 hover:underline"><FileCheck2 className="h-4 w-4" />Open current certificate</a>}
+              <label htmlFor="qualification-document-file" className="group flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center transition hover:border-primary-400 hover:bg-primary-50/50 focus-within:ring-2 focus-within:ring-primary-200">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700 transition group-hover:bg-primary-100"><Upload className="h-5 w-5" /></span>
+                <span className="mt-2 text-sm font-semibold text-slate-800">{typeof File !== "undefined" && qualificationForm.document_file instanceof File ? qualificationForm.document_file.name : "Choose a certificate file"}</span>
+                <span className="mt-1 text-xs text-slate-500">PDF, JPG, JPEG, or PNG</span>
+                <input id="qualification-document-file" required={!editingQualification} type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(event) => setQualificationForm({ ...qualificationForm, document_file: event.target.files?.[0] })} />
+              </label>
+            </div>
             <div className="flex gap-2">
               <Button type="submit" isLoading={loading}>{editingQualification ? "Save changes" : "Add qualification"}</Button>
               {editingQualification !== null && <Button type="button" variant="outline" onClick={() => { setEditingQualification(null); setQualificationForm(emptyQualification); }}>Cancel</Button>}
             </div>
-          </form>
-        </div>
+          </form>}
+        </div>}
 
-        <div className="space-y-3">
+        {activeForm === "experience" && <div className="space-y-3">
           <h3 className="font-medium">Work experience</h3>
           {experiences.map((row) => (
             <article key={row.id} className="flex items-start justify-between gap-3 rounded-lg border p-3">
@@ -209,7 +223,7 @@ export function ProfessionalRecordsManager({
               </div>
             </article>
           ))}
-          <form onSubmit={saveExperience} className="space-y-2 rounded-lg border border-dashed p-3">
+          {activeForm === "experience" && <form onSubmit={saveExperience} className="space-y-2 rounded-lg border border-dashed p-3">
             <h4 className="text-sm font-semibold">{editingExperience ? "Update work experience" : "Add work experience"}</h4>
             <input required className={fieldClass} placeholder="Job position" value={experienceForm.job_position} onChange={(event) => setExperienceForm({ ...experienceForm, job_position: event.target.value })} />
             <input required className={fieldClass} placeholder="Organization" value={experienceForm.organization_name} onChange={(event) => setExperienceForm({ ...experienceForm, organization_name: event.target.value })} />
@@ -231,8 +245,8 @@ export function ProfessionalRecordsManager({
               <Button type="submit" isLoading={loading}>{editingExperience ? "Save changes" : "Add experience"}</Button>
               {editingExperience !== null && <Button type="button" variant="outline" onClick={() => { setEditingExperience(null); setExperienceForm(emptyExperience); setExperienceLetterInputKey((key) => key + 1); }}>Cancel</Button>}
             </div>
-          </form>
-        </div>
+          </form>}
+        </div>}
       </div>
     </section>
   );

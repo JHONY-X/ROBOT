@@ -58,7 +58,13 @@ async function request<T>(path: string, method = "GET", body?: object | FormData
   const text = await response.text();
   let data: unknown = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!response.ok) throw new OrganizationApiError(response.status, firstApiError(data, "The organizations request failed."), data);
+  if (!response.ok) {
+    const message = firstApiError(data, "The organizations request failed.");
+    const userMessage = /you have not created an organization profile yet/i.test(message)
+      ? "Build your profile as Organization."
+      : message;
+    throw new OrganizationApiError(response.status, userMessage, data);
+  }
   return data as T;
 }
 
@@ -66,9 +72,7 @@ export const organizationApi = {
   getMine: () => request<Organization>("organization/me/"),
   createMine: (body: FormData) => request<Organization>("organization/me/", "POST", body),
   updateMine: (body: FormData) => request<Organization>("organization/me/", "PATCH", body),
-  listDocuments: () => request<OrganizationDocument[]>("documents/"),
   createDocument: (body: FormData) => request<OrganizationDocument>("documents/", "POST", body),
-  getDocument: (id: number) => request<OrganizationDocument>(`documents/${id}/`),
   updateDocument: (id: number, body: FormData) => request<OrganizationDocument>(`documents/${id}/`, "PATCH", body),
   deleteDocument: (id: number) => request<{ detail?: string }>(`documents/${id}/`, "DELETE"),
   listAdminOrganizations: () => request<AdminOrganization[]>("admin/organizations/"),

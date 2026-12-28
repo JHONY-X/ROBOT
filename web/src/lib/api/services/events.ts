@@ -1,4 +1,4 @@
-import { backendApiList, backendApiRequest, jsonBody } from "./backend-request";
+import { BackendApiError, backendApiList, backendApiRequest, jsonBody } from "./backend-request";
 
 export interface EventRecord {
   id: number;
@@ -25,11 +25,19 @@ export interface EventRegistration {
   registered_at: string;
 }
 
+interface EventListPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: EventRecord[];
+}
+
 export type EventInput = Pick<EventRecord, "title" | "description" | "location" | "start_date" | "end_date"> & {
   registration_deadline?: string | null;
   status?: EventRecord["status"];
 };
 
+// The app proxy forwards this to BACKEND_API_URL + "/events/" (the documented /api/v1/events/ endpoint).
 const root = "/api/events";
 const idPath = (id: number | string) => encodeURIComponent(String(id));
 
@@ -40,7 +48,10 @@ async function listAllEvents() {
 
   while (path && !visited.has(path)) {
     visited.add(path);
-    const payload = await backendApiRequest<EventRecord[] | { results?: EventRecord[]; next?: string | null }>(path);
+    const payload = await backendApiRequest<EventRecord[] | EventListPage>(path, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    });
     if (Array.isArray(payload)) {
       events.push(...payload);
       break;
@@ -55,12 +66,41 @@ async function listAllEvents() {
   return events;
 }
 
+async function listAdminEventsById() {
+  const events: EventRecord[] = [];
+  let consecutiveMissing = 0;
+
+  for (let id = 1; id <= 100 && consecutiveMissing < 5; id += 1) {
+    try {
+      events.push(await backendApiRequest<EventRecord>(`${root}/admin/${id}/`));
+      consecutiveMissing = 0;
+    } catch (error) {
+      if (error instanceof BackendApiError && error.status === 404) {
+        consecutiveMissing += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  return events.sort((left, right) => right.id - left.id);
+}
+
 export const eventsService = {
   list: listAllEvents,
   get: (id: number | string) => backendApiRequest<EventRecord>(`${root}/${idPath(id)}/`),
   expressInterest: (id: number | string) => backendApiRequest<{ detail: string; is_interested: boolean }>(`${root}/${idPath(id)}/interest/`, { method: "POST" }),
   removeInterest: (id: number | string) => backendApiRequest<{ detail: string; is_interested: boolean }>(`${root}/${idPath(id)}/interest/`, { method: "DELETE" }),
-  adminList: async () => backendApiList(await backendApiRequest<EventRecord[] | { results?: EventRecord[] }>(`${root}/admin/`)),
+  adminList: async () => {
+    try {
+      return backendApiList(await backendApiRequest<EventRecord[] | { results?: EventRecord[] }>(`${root}/admin/`));
+    } catch (error) {
+      if (error instanceof BackendApiError && error.status === 405) {
+        return listAdminEventsById();
+      }
+      throw error;
+    }
+  },
   create: (input: EventInput) => backendApiRequest<EventRecord>(`${root}/admin/`, { method: "POST", ...jsonBody(input) }),
   adminGet: (id: number | string) => backendApiRequest<EventRecord>(`${root}/admin/${idPath(id)}/`),
   update: (id: number | string, input: Partial<EventInput>) => backendApiRequest<EventRecord>(`${root}/admin/${idPath(id)}/`, { method: "PATCH", ...jsonBody(input) }),
