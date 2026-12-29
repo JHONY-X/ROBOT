@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+
 import 'rohobot_app.dart';
 
 /// A simple full‑screen splash that plays the bundled MP4 video.
