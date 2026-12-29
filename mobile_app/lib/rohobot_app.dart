@@ -22,7 +22,7 @@ class RohobotApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Rohobot',
+      title: 'Rohobot Job Creation Initiative',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -173,7 +173,6 @@ class _LandingPageState extends State<LandingPage> {
                       onEmployer: _openRegistration,
                       onCandidate: () => _openLogin(),
                     ),
-                    const _DemoNotice(),
                     _HowItWorksSection(
                       key: _howItWorksKey,
                       onCandidate: () => _openLogin(),
@@ -323,7 +322,6 @@ class _HeroSection extends StatelessWidget {
                       text: 'healthcare',
                       style: TextStyle(color: _primary700),
                     ),
-                    TextSpan(text: ' and care.'),
                   ],
                 ),
               ),
@@ -623,41 +621,6 @@ class _IconTile extends StatelessWidget {
   }
 }
 
-class _DemoNotice extends StatelessWidget {
-  const _DemoNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFF7E6),
-        border: Border.symmetric(
-          horizontal: BorderSide(color: Color(0xFFFDE68A)),
-        ),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: Color(0xFF92400E), size: 18),
-          SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              'Local demo preview. Email, identity verification, payments, and records are not connected to production services. Please do not submit real sensitive information.',
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: Color(0xFF78350F),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _HowItWorksSection extends StatelessWidget {
   const _HowItWorksSection({
     super.key,
@@ -944,7 +907,7 @@ class _PublicFooter extends StatelessWidget {
           Divider(height: 1),
           SizedBox(height: 14),
           Text(
-            '© Rohobot Home-Based Health Care Service PLC. All rights reserved.\nAddis Ababa, Ethiopia',
+            '© 2026 Rohobot Job Creation Initiative. All rights reserved.\nAddis Ababa, Ethiopia',
             style: TextStyle(
               fontSize: 10,
               height: 1.6,
@@ -1239,7 +1202,6 @@ class _LoginPageState extends State<LoginPage> {
                           child: const Text('Register your organization'),
                         ),
                       const SizedBox(height: 18),
-                      const _DemoNotice(),
                     ],
                   ),
                 ),
@@ -1373,7 +1335,6 @@ class _EmployerRegistrationPageState extends State<EmployerRegistrationPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const _DemoNotice(),
                     ],
                   ),
                 ),
