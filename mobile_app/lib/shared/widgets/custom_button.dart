@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 
 enum ButtonVariant { primary, secondary, outline, ghost, danger }
+
 enum ButtonSize { sm, md, lg }
 
 class CustomButton extends StatelessWidget {
@@ -63,17 +65,26 @@ class CustomButton extends StatelessWidget {
       case ButtonSize.sm:
         height = 36;
         padding = const EdgeInsets.symmetric(horizontal: 12);
-        textStyle = AppTypography.buttonLabel.copyWith(fontSize: 12, color: textColor);
+        textStyle = AppTypography.buttonLabel.copyWith(
+          fontSize: 12,
+          color: textColor,
+        );
         break;
       case ButtonSize.md:
         height = 42;
         padding = const EdgeInsets.symmetric(horizontal: 16);
-        textStyle = AppTypography.buttonLabel.copyWith(fontSize: 14, color: textColor);
+        textStyle = AppTypography.buttonLabel.copyWith(
+          fontSize: 14,
+          color: textColor,
+        );
         break;
       case ButtonSize.lg:
         height = 48;
         padding = const EdgeInsets.symmetric(horizontal: 24);
-        textStyle = AppTypography.buttonLabel.copyWith(fontSize: 15, color: textColor);
+        textStyle = AppTypography.buttonLabel.copyWith(
+          fontSize: 15,
+          color: textColor,
+        );
         break;
     }
 
@@ -86,7 +97,9 @@ class CustomButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           side: borderSide,
         ),
-        elevation: (variant == ButtonVariant.primary && onPressed != null) ? 1 : 0,
+        elevation: (variant == ButtonVariant.primary && onPressed != null)
+            ? 1
+            : 0,
         child: InkWell(
           onTap: isLoading ? null : onPressed,
           borderRadius: BorderRadius.circular(12),
