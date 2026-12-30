@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class BrandRibbon extends StatelessWidget {
@@ -10,9 +11,7 @@ class BrandRibbon extends StatelessWidget {
     return Container(
       height: height,
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: AppColors.brandRibbon,
-      ),
+      decoration: const BoxDecoration(gradient: AppColors.brandRibbon),
     );
   }
 }
