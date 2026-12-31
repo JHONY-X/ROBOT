@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
+
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
-import '../../shared/widgets/brand_ribbon.dart';
-import '../../shared/widgets/custom_button.dart';
-import '../../shared/widgets/custom_card.dart';
+import 'auth_api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final Function(String role) onLoginSuccess;
   final VoidCallback onRegisterEmployer;
   final VoidCallback onBackToHome;
+  final VoidCallback onForgotPassword;
 
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
     required this.onRegisterEmployer,
     required this.onBackToHome,
+    required this.onForgotPassword,
   });
 
   @override
@@ -22,10 +23,12 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  String _selectedRole = 'candidate';
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final AuthApiService _authApi = AuthApiService();
+
   bool _isLoading = false;
+  bool _showPassword = false;
   String? _errorMessage;
 
   @override
@@ -35,284 +38,264 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleDemoSignIn(String role) {
+  Future<void> _handleSignIn() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.isEmpty) {
+      setState(
+        () => _errorMessage = 'Please enter your email address and password.',
+      );
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-    Future.delayed(const Duration(milliseconds: 400), () {
+    try {
+      final session = await _authApi.login(email: email, password: password);
+      if (mounted) widget.onLoginSuccess(session.role);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } catch (_) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        widget.onLoginSuccess(role);
+        setState(() => _errorMessage = 'Unable to sign in right now.');
       }
-    });
-  }
-
-  void _handleFormSubmit() {
-    if (_emailController.text.trim().isEmpty || _passwordController.text.trim().isEmpty) {
-      setState(() {
-        _errorMessage = 'Please enter both your email address and password.';
-      });
-      return;
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-    _handleDemoSignIn(_selectedRole);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF7F8F4),
       body: SafeArea(
-        child: Column(
-          children: [
-            const BrandRibbon(height: 5),
-            _buildLoginHeader(),
-            Expanded(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 760;
+            return Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 480),
-                    child: CustomCard(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text('WELCOME', style: AppTypography.sectionKicker),
-                          const SizedBox(height: 6),
-                          const Text('Sign in to Rohobot', style: AppTypography.h1),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Candidates must register from an official invitation. Employers register directly.',
-                            style: AppTypography.bodySmall,
-                          ),
-                          const SizedBox(height: 18),
-
-                          // Role Selector Tab
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: AppColors.slate100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                _buildRoleTab('Candidate', 'candidate'),
-                                _buildRoleTab('Employer', 'employer'),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-
-                          // Email Field
-                          Text('Email address', style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600, color: AppColors.slate700)),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: InputDecoration(
-                              hintText: _selectedRole == 'candidate'
-                                  ? 'Email used during invitation registration'
-                                  : 'Authorized representative email',
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-
-                          // Password Field
-                          Text('Password', style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600, color: AppColors.slate700)),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _passwordController,
-                            obscureText: true,
-                            decoration: const InputDecoration(
-                              hintText: 'Your password',
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          if (_errorMessage != null) ...[
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.errorLight,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFFECACA)),
-                              ),
-                              child: Text(
-                                _errorMessage!,
-                                style: const TextStyle(fontSize: 12, color: AppColors.error),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-
-                          // Sign In Button
-                          CustomButton(
-                            label: 'Sign in as $_selectedRole',
-                            variant: ButtonVariant.primary,
-                            size: ButtonSize.lg,
-                            isLoading: _isLoading,
-                            icon: const Icon(Icons.key_rounded, size: 18, color: Colors.white),
-                            onPressed: _handleFormSubmit,
-                          ),
-                          const SizedBox(height: 16),
-
-                          if (_selectedRole == 'employer') ...[
-                            InkWell(
-                              onTap: widget.onRegisterEmployer,
-                              child: RichText(
-                                textAlign: TextAlign.center,
-                                text: const TextSpan(
-                                  style: TextStyle(fontSize: 12, color: AppColors.slate600),
-                                  children: [
-                                    TextSpan(text: 'New employer? '),
-                                    TextSpan(
-                                      text: 'Register your organization',
-                                      style: TextStyle(
-                                        color: AppColors.primary700,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ] else ...[
-                            const Text(
-                              'Need an account? Ask a Rohobot official for your candidate invitation link.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: AppColors.slate600),
-                            ),
-                          ],
-
-                          const SizedBox(height: 24),
-                          const Divider(color: AppColors.slate200),
-                          const SizedBox(height: 16),
-
-                          // Testing Shortcuts
-                          const Text(
-                            'Testing shortcuts',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.slate800,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          CustomButton(
-                            label: 'Continue as demo Admin',
-                            variant: ButtonVariant.outline,
-                            icon: const Icon(Icons.shield_outlined, size: 16, color: AppColors.slate700),
-                            onPressed: () => _handleDemoSignIn('admin'),
-                          ),
-                          const SizedBox(height: 8),
-                          CustomButton(
-                            label: 'Continue as demo Candidate',
-                            variant: ButtonVariant.secondary,
-                            icon: const Icon(Icons.monitor_heart_outlined, size: 16, color: AppColors.primary700),
-                            onPressed: () => _handleDemoSignIn('candidate'),
-                          ),
-                          const SizedBox(height: 8),
-                          CustomButton(
-                            label: 'Continue as demo Employer',
-                            variant: ButtonVariant.outline,
-                            icon: const Icon(Icons.business_center_outlined, size: 16, color: AppColors.slate700),
-                            onPressed: () => _handleDemoSignIn('employer'),
-                          ),
-                          const SizedBox(height: 20),
-
-                          Center(
-                            child: InkWell(
-                              onTap: widget.onBackToHome,
-                              child: const Text(
-                                'Return to Rohobot home',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                padding: EdgeInsets.all(isCompact ? 20 : 42),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 950),
+                  child: isCompact ? _buildCompactLayout() : _buildWideLayout(),
                 ),
               ),
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWideLayout() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 545),
+        color: Colors.white,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(flex: 5, child: _buildWelcomePanel()),
+            Expanded(flex: 5, child: _buildFormPanel()),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildLoginHeader() {
+  Widget _buildCompactLayout() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Column(
+        children: [_buildWelcomePanel(compact: true), _buildFormPanel()],
+      ),
+    );
+  }
+
+  Widget _buildWelcomePanel({bool compact = false}) {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
+      constraints: BoxConstraints(minHeight: compact ? 230 : 545),
+      padding: EdgeInsets.fromLTRB(40, compact ? 30 : 48, 40, 34),
+      color: const Color(0xFF263F30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: widget.onBackToHome,
-            child: Row(
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.white24),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary700,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.monitor_heart_rounded, color: Colors.white, size: 20),
+                Icon(
+                  Icons.verified_user_outlined,
+                  size: 15,
+                  color: Color(0xFFD8E5DB),
                 ),
-                const SizedBox(width: 10),
-                const Text(
-                  'Rohobot',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary900),
+                SizedBox(width: 8),
+                Text(
+                  'A trusted healthcare network',
+                  style: TextStyle(color: Color(0xFFD8E5DB), fontSize: 12),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 34),
+          const Text(
+            'Where compassionate\ncare meets\nopportunity.',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 34,
+              height: 1.1,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'Access healthcare career opportunities,\nprofessional development, and verified employer\nconnections.',
+            style: TextStyle(
+              color: Color(0xFFC9D6CC),
+              fontSize: 15,
+              height: 1.55,
+            ),
+          ),
+          if (!compact) ...[
+            const Spacer(),
+            const Text(
+              '@2026 Rohobot Job Creation Initiative',
+              style: TextStyle(
+                color: Color(0xFF9FB3A5),
+                fontSize: 12,
+                letterSpacing: .2,
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildRoleTab(String title, String role) {
-    final isSelected = _selectedRole == role;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedRole = role;
-            _errorMessage = null;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: isSelected
-                ? const [
-                    BoxShadow(
-                      color: Color.fromRGBO(0, 0, 0, 0.05),
-                      blurRadius: 4,
-                      offset: Offset(0, 1),
-                    )
-                  ]
-                : null,
-          ),
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
+  Widget _buildFormPanel() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(42, 54, 42, 42),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            'WELCOME',
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? AppColors.primary800 : AppColors.slate600,
+              color: Color(0xFFE91E4D),
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
             ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Sign in to Rohobot',
+            style: TextStyle(
+              color: Color(0xFF202635),
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.8,
+            ),
+          ),
+          const SizedBox(height: 30),
+          _buildFieldLabel('Email address'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              hintText: 'Enter your email address',
+            ),
+          ),
+          const SizedBox(height: 20),
+          _buildFieldLabel('Password'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _passwordController,
+            obscureText: !_showPassword,
+            decoration: InputDecoration(
+              hintText: 'Your password',
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                icon: Icon(
+                  _showPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
+          ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(color: AppColors.error, fontSize: 12),
+            ),
+          ],
+          const SizedBox(height: 22),
+          SizedBox(
+            height: 48,
+            child: ElevatedButton.icon(
+              onPressed: _isLoading ? null : _handleSignIn,
+              icon: _isLoading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.key_outlined, size: 17),
+              label: const Text('Sign in'),
+            ),
+          ),
+          const SizedBox(height: 20),
+          _buildLink('Forgot password?', widget.onForgotPassword),
+          const SizedBox(height: 16),
+          _buildLink('Register your organization', widget.onRegisterEmployer),
+          const SizedBox(height: 26),
+          _buildLink('Return to Rohobot home', widget.onBackToHome),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFieldLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        color: Color(0xFF354052),
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  Widget _buildLink(String label, VoidCallback onTap) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        onTap: onTap,
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF356B4A),
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

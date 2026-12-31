@@ -1,0 +1,3339 @@
+openapi: 3.0.3
+info:
+  title: Rohobot Job Matching API
+  version: 1.0.0
+  description: API documentation for the Rohobot Job Matching platform.
+paths:
+  /api/v1/events/:
+    get:
+      operationId: v1_events_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventList'
+          description: ''
+  /api/v1/events/{event_id}/interest/:
+    post:
+      operationId: v1_events_interest_create
+      description: |-
+        POST   = Express interest.
+        DELETE = Remove interest.
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: v1_events_interest_destroy
+      description: |-
+        POST   = Express interest.
+        DELETE = Remove interest.
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/events/admin/:
+    post:
+      operationId: v1_events_admin_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventAdmin'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EventAdmin'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventAdmin'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAdmin'
+          description: ''
+  /api/v1/events/admin/{event_id}/registrations/:
+    get:
+      operationId: v1_events_admin_registrations_list
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventRegistrationAdminList'
+          description: ''
+  /api/v1/events/admin/{event_id}/registrations/clear/:
+    delete:
+      operationId: v1_events_admin_registrations_clear_destroy
+      description: Admin deletes all registrations for one event.
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/events/admin/{id}/:
+    get:
+      operationId: v1_events_admin_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAdmin'
+          description: ''
+    patch:
+      operationId: v1_events_admin_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEventAdmin'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEventAdmin'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEventAdmin'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAdmin'
+          description: ''
+  /api/v1/feedback/admin/:
+    get:
+      operationId: v1_feedback_admin_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedbackAdmin'
+          description: ''
+  /api/v1/feedback/admin/{id}/:
+    get:
+      operationId: v1_feedback_admin_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackAdmin'
+          description: ''
+    patch:
+      operationId: v1_feedback_admin_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedbackAdmin'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedbackAdmin'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedbackAdmin'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackAdmin'
+          description: ''
+  /api/v1/feedback/submit/:
+    post:
+      operationId: v1_feedback_submit_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedbackCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedbackCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackCreate'
+          description: ''
+  /api/v1/invite/control/:
+    get:
+      operationId: v1_invite_control_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: v1_invite_control_partial_update
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/invite/create/:
+    post:
+      operationId: v1_invite_create_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Invitation_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Invitation_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Invitation_'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation_'
+          description: ''
+  /api/v1/invite/manage/:
+    get:
+      operationId: v1_invite_manage_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation_'
+          description: ''
+  /api/v1/invite/manage/{id}/:
+    patch:
+      operationId: v1_invite_manage_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvitation_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedInvitation_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedInvitation_'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation_'
+          description: ''
+    delete:
+      operationId: v1_invite_manage_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/invite/verify-email/:
+    post:
+      operationId: v1_invite_verify_email_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/notifications/{id}/mark-read/:
+    patch:
+      operationId: v1_notifications_mark_read_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/notifications/mark-all-read/:
+    patch:
+      operationId: v1_notifications_mark_all_read_partial_update
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/notifications/unread-count/:
+    get:
+      operationId: v1_notifications_unread_count_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/organizations/admin/documents/{id}/verification/:
+    patch:
+      operationId: v1_organizations_admin_documents_verification_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/organizations/admin/organizations/:
+    get:
+      operationId: v1_organizations_admin_organizations_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationAdmin'
+          description: ''
+  /api/v1/organizations/admin/organizations/{id}/:
+    get:
+      operationId: v1_organizations_admin_organizations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationAdmin'
+          description: ''
+  /api/v1/organizations/admin/organizations/{id}/verification/:
+    patch:
+      operationId: v1_organizations_admin_organizations_verification_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/organizations/documents/:
+    post:
+      operationId: v1_organizations_documents_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationDocument'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrganizationDocument'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrganizationDocument'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDocument'
+          description: ''
+  /api/v1/organizations/documents/{id}/:
+    patch:
+      operationId: v1_organizations_documents_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationDocument'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationDocument'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizationDocument'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationDocument'
+          description: ''
+    delete:
+      operationId: v1_organizations_documents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/organizations/organization/me/:
+    get:
+      operationId: v1_organizations_organization_me_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: v1_organizations_organization_me_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: v1_organizations_organization_me_partial_update
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/professionals/admin/profiles/:
+    get:
+      operationId: v1_professionals_admin_profiles_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminProfessionalProfile'
+          description: ''
+  /api/v1/professionals/admin/profiles/{id}/:
+    get:
+      operationId: v1_professionals_admin_profiles_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfessionalProfile'
+          description: ''
+  /api/v1/professionals/admin/profiles/{id}/verification/:
+    patch:
+      operationId: v1_professionals_admin_profiles_verification_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/professionals/candidate/:
+    get:
+      operationId: v1_professionals_candidate_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProfessionalProfileList'
+          description: ''
+  /api/v1/professionals/experiences/:
+    get:
+      operationId: v1_professionals_experiences_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkExperience'
+          description: ''
+    post:
+      operationId: v1_professionals_experiences_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WorkExperience'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WorkExperience'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkExperience'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkExperience'
+          description: ''
+  /api/v1/professionals/experiences/{id}/:
+    patch:
+      operationId: v1_professionals_experiences_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkExperience'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkExperience'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWorkExperience'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkExperience'
+          description: ''
+    delete:
+      operationId: v1_professionals_experiences_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/professionals/profile/:
+    post:
+      operationId: v1_professionals_profile_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfessionalProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProfessionalProfile'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfessionalProfile'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+          description: ''
+  /api/v1/professionals/profile/me/:
+    get:
+      operationId: v1_professionals_profile_me_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+          description: ''
+    patch:
+      operationId: v1_professionals_profile_me_partial_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfessionalProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfessionalProfile'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfessionalProfile'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+          description: ''
+  /api/v1/professionals/qualifications/:
+    get:
+      operationId: v1_professionals_qualifications_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Qualification'
+          description: ''
+    post:
+      operationId: v1_professionals_qualifications_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Qualification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Qualification'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Qualification'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qualification'
+          description: ''
+  /api/v1/professionals/qualifications/{id}/:
+    patch:
+      operationId: v1_professionals_qualifications_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQualification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQualification'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQualification'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qualification'
+          description: ''
+    delete:
+      operationId: v1_professionals_qualifications_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/professionals/skills/:
+    get:
+      operationId: v1_professionals_skills_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+          description: ''
+    post:
+      operationId: v1_professionals_skills_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Skill'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Skill'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Skill'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+          description: ''
+  /api/v1/professionals/skills/{id}/:
+    patch:
+      operationId: v1_professionals_skills_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Skill.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSkill'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSkill'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSkill'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Skill'
+          description: ''
+    delete:
+      operationId: v1_professionals_skills_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this Skill.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/recruitment/admin/professionals/{id}/reset-rejections/:
+    post:
+      operationId: v1_recruitment_admin_professionals_reset_rejections_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/recruitment/applications/{id}/cancel/:
+    delete:
+      operationId: v1_recruitment_applications_cancel_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/recruitment/applications/{id}/respond/:
+    post:
+      operationId: v1_recruitment_applications_respond_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/recruitment/applications/create/:
+    post:
+      operationId: v1_recruitment_applications_create_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/recruitment/applications/organization/:
+    get:
+      operationId: v1_recruitment_applications_organization_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobApplicationList'
+          description: ''
+  /api/v1/recruitment/applications/professional/:
+    get:
+      operationId: v1_recruitment_applications_professional_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobApplicationList'
+          description: ''
+  /api/v1/recruitment/rejections/organization/:
+    get:
+      operationId: v1_recruitment_rejections_organization_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidateRejection'
+          description: ''
+  /api/v1/recruitment/rejections/professional/:
+    get:
+      operationId: v1_recruitment_rejections_professional_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidateRejection'
+          description: ''
+  /api/v1/recruitment/usage/:
+    get:
+      operationId: v1_recruitment_usage_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/recruitment/usage/history/:
+    get:
+      operationId: v1_recruitment_usage_history_list
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrgUsage'
+          description: ''
+  /api/v1/subscriptions/:
+    get:
+      operationId: v1_subscriptions_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/{id}/:
+    get:
+      operationId: v1_subscriptions_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/admin/payment-accounts/:
+    post:
+      operationId: v1_subscriptions_admin_payment_accounts_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/admin/payment-accounts/{id}/:
+    patch:
+      operationId: v1_subscriptions_admin_payment_accounts_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: v1_subscriptions_admin_payment_accounts_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/subscriptions/admin/payments/{id}/approve/:
+    post:
+      operationId: v1_subscriptions_admin_payments_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/admin/payments/{id}/reject/:
+    post:
+      operationId: v1_subscriptions_admin_payments_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/admin/payments/pending/:
+    get:
+      operationId: v1_subscriptions_admin_payments_pending_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/payment-accounts/:
+    get:
+      operationId: v1_subscriptions_payment_accounts_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/payments/:
+    get:
+      operationId: v1_subscriptions_payments_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: v1_subscriptions_payments_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/plans/:
+    get:
+      operationId: v1_subscriptions_plans_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: v1_subscriptions_plans_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/subscriptions/plans/{id}/:
+    get:
+      operationId: v1_subscriptions_plans_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: v1_subscriptions_plans_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: v1_subscriptions_plans_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/user/change-password/:
+    patch:
+      operationId: v1_user_change_password_partial_update
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/user/change-profile/:
+    put:
+      operationId: v1_user_change_profile_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Update_User_Profile_Serilizer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Update_User_Profile_Serilizer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Update_User_Profile_Serilizer'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Update_User_Profile_Serilizer'
+          description: ''
+  /api/v1/user/forget-password/:
+    post:
+      operationId: v1_user_forget_password_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reset_Password_Request_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Reset_Password_Request_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Reset_Password_Request_'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reset_Password_Request_'
+          description: ''
+  /api/v1/user/login/:
+    post:
+      operationId: v1_user_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User_Login_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/User_Login_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/User_Login_'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User_Login_'
+          description: ''
+  /api/v1/user/logout/:
+    post:
+      operationId: v1_user_logout_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User_Logut_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/User_Logut_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/User_Logut_'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User_Logut_'
+          description: ''
+  /api/v1/user/profile/:
+    get:
+      operationId: v1_user_profile_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Update_User_Profile_Serilizer'
+          description: ''
+  /api/v1/user/refresh/:
+    post:
+      operationId: v1_user_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/user/register/:
+    post:
+      operationId: v1_user_register_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User_Register_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/User_Register_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/User_Register_'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User_Register_'
+          description: ''
+  /api/v1/user/resend-otp/:
+    post:
+      operationId: v1_user_resend_otp_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/user/reset-password/:
+    put:
+      operationId: v1_user_reset_password_update
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Set_New_Password_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Set_New_Password_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Set_New_Password_'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Set_New_Password_'
+          description: ''
+  /api/v1/user/reset-password-confirm/{uidb64}/{token}/:
+    get:
+      operationId: v1_user_reset_password_confirm_retrieve
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: uidb64
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/user/verify-email/:
+    post:
+      operationId: v1_user_verify_email_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verify_User_Email_'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Verify_User_Email_'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Verify_User_Email_'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verify_User_Email_'
+          description: ''
+  /api/v1/voice/generate/:
+    post:
+      operationId: v1_voice_generate_create
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/voice/languages/:
+    get:
+      operationId: v1_voice_languages_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    AdminProfessionalProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        qualifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Qualification'
+          readOnly: true
+        work_experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkExperience'
+          readOnly: true
+        profile_picture:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        date_of_birth:
+          type: string
+          format: date
+          readOnly: true
+        gender:
+          allOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          readOnly: true
+        professional_category:
+          allOf:
+          - $ref: '#/components/schemas/ProfessionalCategoryEnum'
+          readOnly: true
+        professional_summary:
+          type: string
+          readOnly: true
+        current_location:
+          type: string
+          readOnly: true
+        preferred_location:
+          type: string
+          readOnly: true
+          nullable: true
+        license:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        id_front:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        id_back:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        crime_letter:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        availability_status:
+          allOf:
+          - $ref: '#/components/schemas/AvailabilityStatusEnum'
+          readOnly: true
+        employment_preference:
+          allOf:
+          - $ref: '#/components/schemas/EmploymentPreferenceEnum'
+          readOnly: true
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        consent_to_data_processing:
+          type: boolean
+          readOnly: true
+        consent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        verified_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        skills:
+          type: array
+          items:
+            type: integer
+      required:
+      - availability_status
+      - consent_at
+      - consent_to_data_processing
+      - created_at
+      - crime_letter
+      - current_location
+      - date_of_birth
+      - employment_preference
+      - gender
+      - id
+      - id_back
+      - id_front
+      - license
+      - preferred_location
+      - professional_category
+      - professional_summary
+      - profile_picture
+      - qualifications
+      - skills
+      - updated_at
+      - user
+      - verification_status
+      - verified_at
+      - verified_by
+      - work_experiences
+    AvailabilityStatusEnum:
+      enum:
+      - available
+      - unavailable
+      - employed
+      type: string
+      description: |-
+        * `available` - Available
+        * `unavailable` - Unavailable
+        * `employed` - Employed
+    BlankEnum:
+      enum:
+      - ''
+    CandidateRejection:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        organization:
+          type: integer
+          readOnly: true
+          nullable: true
+        professional:
+          type: integer
+          readOnly: true
+        professional_name:
+          type: string
+          readOnly: true
+        request_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestTypeEnum'
+          readOnly: true
+        reject_type:
+          allOf:
+          - $ref: '#/components/schemas/RejectTypeEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          nullable: true
+        request_date:
+          type: string
+          format: date-time
+          readOnly: true
+        rejection_date:
+          type: string
+          format: date-time
+          readOnly: true
+        reject_count_after:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - organization
+      - professional
+      - professional_name
+      - reason
+      - reject_count_after
+      - reject_type
+      - rejection_date
+      - request_date
+      - request_type
+    DocumentTypeEnum:
+      enum:
+      - business_license
+      - registration_certificate
+      - tax_certificate
+      - healthcare_license
+      - other
+      type: string
+      description: |-
+        * `business_license` - Business License
+        * `registration_certificate` - Registration Certificate
+        * `tax_certificate` - Tax Certificate
+        * `healthcare_license` - Healthcare License
+        * `other` - Other
+    EmploymentPreferenceEnum:
+      enum:
+      - full_time
+      - part_time
+      - contract
+      - temporary
+      - any
+      type: string
+      description: |-
+        * `full_time` - Full-time
+        * `part_time` - Part-time
+        * `contract` - Contract
+        * `temporary` - Temporary
+        * `any` - Any
+    EmploymentTypeEnum:
+      enum:
+      - full_time
+      - part_time
+      - contract
+      - temporary
+      - volunteer
+      - internship
+      - other
+      type: string
+      description: |-
+        * `full_time` - Full-time
+        * `part_time` - Part-time
+        * `contract` - Contract
+        * `temporary` - Temporary
+        * `volunteer` - Volunteer
+        * `internship` - Internship
+        * `other` - Other
+    Event:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        registration_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          $ref: '#/components/schemas/Status1b0Enum'
+        is_interested:
+          type: boolean
+          readOnly: true
+        total_interested:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - end_date
+      - id
+      - is_interested
+      - location
+      - start_date
+      - title
+      - total_interested
+    EventAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        registration_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          $ref: '#/components/schemas/Status1b0Enum'
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        total_interested:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - description
+      - end_date
+      - id
+      - location
+      - start_date
+      - title
+      - total_interested
+      - updated_at
+    EventRegistrationAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event:
+          type: integer
+        professional:
+          type: integer
+        full_name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          readOnly: true
+        email_address:
+          type: string
+          format: email
+          readOnly: true
+        registered_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - email_address
+      - event
+      - full_name
+      - id
+      - phone_number
+      - professional
+      - registered_at
+    FeedbackAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        submitted_by_email:
+          type: string
+          format: email
+          readOnly: true
+        professional:
+          type: string
+          format: email
+          readOnly: true
+        reviewed_by_email:
+          type: string
+          format: email
+          readOnly: true
+        feedback_type:
+          allOf:
+          - $ref: '#/components/schemas/FeedbackTypeEnum'
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        status:
+          $ref: '#/components/schemas/FeedbackAdminStatusEnum'
+        admin_response:
+          type: string
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        submitted_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        reviewed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - feedback_type
+      - id
+      - message
+      - professional
+      - reviewed_at
+      - reviewed_by
+      - reviewed_by_email
+      - subject
+      - submitted_by
+      - submitted_by_email
+      - updated_at
+    FeedbackAdminStatusEnum:
+      enum:
+      - pending
+      - reviewed
+      - resolved
+      - archived
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `reviewed` - Reviewed
+        * `resolved` - Resolved
+        * `archived` - Archived
+    FeedbackCreate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        feedback_type:
+          $ref: '#/components/schemas/FeedbackTypeEnum'
+        professional:
+          type: integer
+          nullable: true
+        subject:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - feedback_type
+      - id
+      - message
+      - subject
+    FeedbackTypeEnum:
+      enum:
+      - organization
+      - professional
+      type: string
+      description: |-
+        * `organization` - Organization Feedback About Professional
+        * `professional` - Professional Feedback About Rohobot
+    GenderEnum:
+      enum:
+      - male
+      - female
+      type: string
+      description: |-
+        * `male` - Male
+        * `female` - Female
+    Invitation_:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 20
+        email_address:
+          type: string
+          format: email
+          maxLength: 50
+        token:
+          type: string
+          format: uuid
+          readOnly: true
+        is_sent:
+          type: boolean
+        is_verified:
+          type: boolean
+          readOnly: true
+        expires_date:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - email_address
+      - expires_date
+      - full_name
+      - is_verified
+      - token
+    JobApplicationList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        organization:
+          type: integer
+          readOnly: true
+        organization_name:
+          type: string
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+        professional_name:
+          type: string
+          readOnly: true
+        request_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestTypeEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JobApplicationListStatusEnum'
+          readOnly: true
+        request_date:
+          type: string
+          format: date-time
+          readOnly: true
+        deadline:
+          type: string
+          format: date-time
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+          nullable: true
+        meeting_link:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - created_at
+      - deadline
+      - description
+      - id
+      - meeting_link
+      - organization
+      - organization_name
+      - professional
+      - professional_name
+      - request_date
+      - request_type
+      - status
+    JobApplicationListStatusEnum:
+      enum:
+      - pending
+      - accepted
+      - declined
+      - expired
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `accepted` - Accepted
+        * `declined` - Declined
+        * `expired` - Expired
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        sender_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        data:
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - data
+      - id
+      - is_read
+      - message
+      - notification_type
+      - sender_email
+      - title
+    NotificationTypeEnum:
+      enum:
+      - general
+      - feedback
+      - payment
+      - document
+      - organization
+      - professional
+      - subscription
+      - application
+      - system
+      type: string
+      description: |-
+        * `general` - General
+        * `feedback` - Feedback
+        * `payment` - Payment
+        * `document` - Document
+        * `organization` - Organization
+        * `professional` - Professional
+        * `subscription` - Subscription
+        * `application` - Application
+        * `system` - System
+    NullEnum:
+      enum:
+      - null
+    OrgUsage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        subscription:
+          type: integer
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+          nullable: true
+        professional_name:
+          type: string
+          readOnly: true
+        hiring_count:
+          type: integer
+          readOnly: true
+        interview_count:
+          type: integer
+          readOnly: true
+        request_date:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - hiring_count
+      - id
+      - interview_count
+      - professional
+      - professional_name
+      - request_date
+      - subscription
+    OrganizationAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationDocument'
+          readOnly: true
+        organazation_logo:
+          type: string
+          format: uri
+        organization_name:
+          type: string
+          maxLength: 255
+        organization_type:
+          $ref: '#/components/schemas/OrganizationTypeEnum'
+        tin_number:
+          type: string
+          maxLength: 100
+        website:
+          nullable: true
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        country:
+          type: string
+          maxLength: 100
+        region:
+          type: string
+          maxLength: 100
+        city:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+        hr_email:
+          type: string
+          format: email
+          maxLength: 100
+        hr_phone:
+          type: string
+          maxLength: 10
+        verification_status:
+          $ref: '#/components/schemas/VerificationStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: integer
+        verified_by:
+          type: integer
+          nullable: true
+      required:
+      - address
+      - city
+      - created_at
+      - documents
+      - hr_email
+      - hr_phone
+      - id
+      - organazation_logo
+      - organization_name
+      - organization_type
+      - region
+      - tin_number
+      - updated_at
+      - user
+    OrganizationDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        organization:
+          type: string
+          readOnly: true
+        document_type:
+          $ref: '#/components/schemas/DocumentTypeEnum'
+        document_file:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        verified_by:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - document_file
+      - document_type
+      - id
+      - organization
+      - updated_at
+      - verification_status
+      - verified_by
+    OrganizationTypeEnum:
+      enum:
+      - hospital
+      - clinic
+      - home_based_provider
+      - healthcare_center
+      - other
+      type: string
+      description: |-
+        * `hospital` - Hospital
+        * `clinic` - Clinic
+        * `home_based_provider` - Home-Based Healthcare Provider
+        * `healthcare_center` - Healthcare Center
+        * `other` - Other
+    PaginatedEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+    PaginatedEventRegistrationAdminList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventRegistrationAdmin'
+    PaginatedProfessionalProfileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfessionalProfile'
+    PatchedEventAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        location:
+          type: string
+          maxLength: 255
+        start_date:
+          type: string
+          format: date-time
+        end_date:
+          type: string
+          format: date-time
+        registration_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          $ref: '#/components/schemas/Status1b0Enum'
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        total_interested:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedFeedbackAdmin:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        submitted_by_email:
+          type: string
+          format: email
+          readOnly: true
+        professional:
+          type: string
+          format: email
+          readOnly: true
+        reviewed_by_email:
+          type: string
+          format: email
+          readOnly: true
+        feedback_type:
+          allOf:
+          - $ref: '#/components/schemas/FeedbackTypeEnum'
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        status:
+          $ref: '#/components/schemas/FeedbackAdminStatusEnum'
+        admin_response:
+          type: string
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        submitted_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        reviewed_by:
+          type: integer
+          readOnly: true
+          nullable: true
+    PatchedInvitation_:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 20
+        email_address:
+          type: string
+          format: email
+          maxLength: 50
+        token:
+          type: string
+          format: uuid
+          readOnly: true
+        is_sent:
+          type: boolean
+        is_verified:
+          type: boolean
+          readOnly: true
+        expires_date:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedOrganizationDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        organization:
+          type: string
+          readOnly: true
+        document_type:
+          $ref: '#/components/schemas/DocumentTypeEnum'
+        document_file:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        verified_by:
+          type: integer
+          readOnly: true
+          nullable: true
+    PatchedProfessionalProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        skills:
+          type: array
+          items:
+            type: string
+        qualifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Qualification'
+          readOnly: true
+        work_experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkExperience'
+          readOnly: true
+        consent_to_data_processing:
+          type: boolean
+        profile_picture:
+          type: string
+          format: uri
+        date_of_birth:
+          type: string
+          format: date
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        professional_category:
+          $ref: '#/components/schemas/ProfessionalCategoryEnum'
+        professional_summary:
+          type: string
+        current_location:
+          type: string
+          maxLength: 150
+        preferred_location:
+          type: string
+          nullable: true
+          maxLength: 150
+        license:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        id_front:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        id_back:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        crime_letter:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        availability_status:
+          $ref: '#/components/schemas/AvailabilityStatusEnum'
+        employment_preference:
+          $ref: '#/components/schemas/EmploymentPreferenceEnum'
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        consent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        verified_by:
+          type: integer
+          readOnly: true
+          nullable: true
+    PatchedQualification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+        qualification_type:
+          $ref: '#/components/schemas/QualificationTypeEnum'
+        title:
+          type: string
+          maxLength: 200
+        institution:
+          type: string
+          maxLength: 200
+        field_of_study:
+          type: string
+          nullable: true
+          maxLength: 150
+        qualification_level:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/QualificationLevelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        document_file:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedSkill:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+    PatchedWorkExperience:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+        job_position:
+          type: string
+          maxLength: 150
+        organization_name:
+          type: string
+          maxLength: 200
+        employment_type:
+          $ref: '#/components/schemas/EmploymentTypeEnum'
+        location:
+          type: string
+          nullable: true
+          maxLength: 150
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        is_current:
+          type: boolean
+        experience_letter:
+          type: string
+          format: uri
+          nullable: true
+          pattern: (?:pdf|jpg|jpeg|png)$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    ProfessionalCategoryEnum:
+      enum:
+      - nurse
+      - caregiver
+      - midwife
+      - other
+      type: string
+      description: |-
+        * `nurse` - Nurse
+        * `caregiver` - Caregiver
+        * `midwife` - Midwife
+        * `other` - Other
+    ProfessionalProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        skills:
+          type: array
+          items:
+            type: string
+        qualifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Qualification'
+          readOnly: true
+        work_experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkExperience'
+          readOnly: true
+        consent_to_data_processing:
+          type: boolean
+        profile_picture:
+          type: string
+          format: uri
+        date_of_birth:
+          type: string
+          format: date
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        professional_category:
+          $ref: '#/components/schemas/ProfessionalCategoryEnum'
+        professional_summary:
+          type: string
+        current_location:
+          type: string
+          maxLength: 150
+        preferred_location:
+          type: string
+          nullable: true
+          maxLength: 150
+        license:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        id_front:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        id_back:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        crime_letter:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        availability_status:
+          $ref: '#/components/schemas/AvailabilityStatusEnum'
+        employment_preference:
+          $ref: '#/components/schemas/EmploymentPreferenceEnum'
+        verification_status:
+          allOf:
+          - $ref: '#/components/schemas/VerificationStatusEnum'
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        consent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        verified_by:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - consent_at
+      - consent_to_data_processing
+      - created_at
+      - crime_letter
+      - current_location
+      - date_of_birth
+      - gender
+      - id
+      - id_back
+      - id_front
+      - license
+      - professional_category
+      - profile_picture
+      - qualifications
+      - skills
+      - updated_at
+      - user
+      - verification_status
+      - verified_at
+      - verified_by
+      - work_experiences
+    Qualification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+        qualification_type:
+          $ref: '#/components/schemas/QualificationTypeEnum'
+        title:
+          type: string
+          maxLength: 200
+        institution:
+          type: string
+          maxLength: 200
+        field_of_study:
+          type: string
+          nullable: true
+          maxLength: 150
+        qualification_level:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/QualificationLevelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        document_file:
+          type: string
+          format: uri
+          pattern: (?:pdf|jpg|jpeg|png)$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - document_file
+      - id
+      - institution
+      - professional
+      - title
+      - updated_at
+    QualificationLevelEnum:
+      enum:
+      - certificate
+      - diploma
+      - bachelor
+      - master
+      - phd
+      type: string
+      description: |-
+        * `certificate` - Certificate
+        * `diploma` - Diploma
+        * `bachelor` - Bachelor's Degree
+        * `master` - Master's Degree
+        * `phd` - PhD
+    QualificationTypeEnum:
+      enum:
+      - education
+      - certification
+      - training
+      - other
+      type: string
+      description: |-
+        * `education` - Education
+        * `certification` - Certification
+        * `training` - Training
+        * `other` - Other
+    RejectTypeEnum:
+      enum:
+      - declined
+      - expired
+      type: string
+      description: |-
+        * `declined` - Declined
+        * `expired` - Expired
+    RequestTypeEnum:
+      enum:
+      - hiring
+      - interview
+      type: string
+      description: |-
+        * `hiring` - Hiring
+        * `interview` - Interview
+    Reset_Password_Request_:
+      type: object
+      properties:
+        email_address:
+          type: string
+          format: email
+          maxLength: 50
+      required:
+      - email_address
+    Set_New_Password_:
+      type: object
+      properties:
+        password_1:
+          type: string
+          writeOnly: true
+          minLength: 8
+        password_2:
+          type: string
+          writeOnly: true
+          minLength: 8
+        uidb64:
+          type: string
+          writeOnly: true
+        token:
+          type: string
+          writeOnly: true
+      required:
+      - password_1
+      - password_2
+      - token
+      - uidb64
+    Skill:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+      required:
+      - id
+      - name
+    Status1b0Enum:
+      enum:
+      - published
+      - cancelled
+      - completed
+      type: string
+      description: |-
+        * `published` - Published
+        * `cancelled` - Cancelled
+        * `completed` - Completed
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    Update_User_Profile_Serilizer:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 20
+        last_name:
+          type: string
+          maxLength: 20
+        phone_number:
+          type: string
+          maxLength: 10
+        email_address:
+          type: string
+          readOnly: true
+      required:
+      - email_address
+      - first_name
+      - last_name
+      - phone_number
+    User_Login_:
+      type: object
+      properties:
+        email_address:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email_address
+      - password
+    User_Logut_:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+      required:
+      - refresh_token
+    User_Register_:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 20
+        middle_name:
+          type: string
+          maxLength: 20
+        last_name:
+          type: string
+          maxLength: 20
+        email_address:
+          type: string
+          format: email
+          maxLength: 50
+        phone_number:
+          type: string
+          maxLength: 10
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 100
+          minLength: 8
+        password2:
+          type: string
+          writeOnly: true
+          maxLength: 100
+          minLength: 8
+        invitation_link:
+          type: string
+          writeOnly: true
+          minLength: 4
+      required:
+      - first_name
+      - last_name
+      - middle_name
+      - password
+      - password2
+      - phone_number
+    VerificationStatusEnum:
+      enum:
+      - pending
+      - verified
+      - rejected
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `verified` - Verified
+        * `rejected` - Rejected
+    Verify_User_Email_:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 6
+        phone:
+          type: string
+          maxLength: 50
+      required:
+      - code
+      - phone
+    WorkExperience:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        professional:
+          type: integer
+          readOnly: true
+        job_position:
+          type: string
+          maxLength: 150
+        organization_name:
+          type: string
+          maxLength: 200
+        employment_type:
+          $ref: '#/components/schemas/EmploymentTypeEnum'
+        location:
+          type: string
+          nullable: true
+          maxLength: 150
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+          nullable: true
+        is_current:
+          type: boolean
+        experience_letter:
+          type: string
+          format: uri
+          nullable: true
+          pattern: (?:pdf|jpg|jpeg|png)$
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - job_position
+      - organization_name
+      - professional
+      - start_date
+      - updated_at
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

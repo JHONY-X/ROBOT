@@ -1,264 +1,447 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
-import '../../shared/widgets/custom_button.dart';
-import '../../shared/widgets/custom_card.dart';
-import '../../shared/widgets/status_chip.dart';
 
-class CandidateOverviewScreen extends StatelessWidget {
+import '../../core/network/rohobot_api_service.dart';
+import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/portal_page.dart';
+import 'candidate_api_helpers.dart';
+
+class CandidateOverviewScreen extends StatefulWidget {
   final VoidCallback? onStartOnboarding;
   final VoidCallback? onViewInterviews;
-
   const CandidateOverviewScreen({
     super.key,
     this.onStartOnboarding,
     this.onViewInterviews,
   });
+  @override
+  State<CandidateOverviewScreen> createState() =>
+      _CandidateOverviewScreenState();
+}
+
+class _CandidateOverviewScreenState extends State<CandidateOverviewScreen> {
+  final _api = RohobotApiService();
+  late Future<_CandidateOverviewData> _data = _load();
+  Future<_CandidateOverviewData> _load() async {
+    final results = await Future.wait([
+      _api.getUserProfile(),
+      _api.getMyProfessionalProfile().catchError((Object error) {
+        if (isCandidateProfileUnavailable(error)) return <String, dynamic>{};
+        throw error;
+      }),
+      _api.listProfessionalApplications().catchError((Object error) {
+        if (isCandidateProfileUnavailable(error)) return const <dynamic>[];
+        throw error;
+      }),
+      _api.listQualifications().catchError((Object error) {
+        if (isCandidateProfileUnavailable(error)) return const <dynamic>[];
+        throw error;
+      }),
+    ]);
+    final account = _map(results[0]);
+    final profile = _map(results[1]);
+    final requests = portalMapList(results[2]);
+    return _CandidateOverviewData(
+      account: account,
+      profile: profile,
+      requests: requests,
+      qualifications: portalMapList(results[3]),
+    );
+  }
+
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _data = next);
+    try {
+      await next;
+    } catch (_) {}
+  }
+
+  Map<String, dynamic> _map(dynamic value) =>
+      value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+  int _completion(
+    Map<String, dynamic> profile,
+    List<Map<String, dynamic>> qualifications,
+  ) {
+    final rawDocuments = profile['documents'];
+    final documents = rawDocuments is List
+        ? rawDocuments
+              .whereType<Map>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList()
+        : <Map<String, dynamic>>[];
+    bool hasDocument(String name) => documents.any(
+      (row) =>
+          portalString(row, [
+            'name',
+            'document_type',
+            'document_name',
+          ]).toLowerCase() ==
+          name.toLowerCase(),
+    );
+    final skills = profile['skills'];
+    final complete = [
+      profile['date_of_birth'] != null &&
+          profile['date_of_birth'].toString().isNotEmpty,
+      profile['gender'] != null && profile['gender'].toString().isNotEmpty,
+      portalString(profile, [
+        'profile_photo_url',
+        'profile_picture',
+        'photo',
+      ]).isNotEmpty,
+      hasDocument('Professional license'),
+      hasDocument('ID front'),
+      hasDocument('ID back'),
+      hasDocument('Crime clearance letter'),
+      skills is List && skills.isNotEmpty,
+      portalString(profile, ['current_location']).isNotEmpty,
+      portalString(profile, ['professional_summary']).isNotEmpty,
+      qualifications.isNotEmpty ||
+          portalString(profile, ['certifications']).isNotEmpty,
+    ];
+    var total = 0;
+    for (var index = 0; index < complete.length; index++) {
+      if (complete[index]) total += index == complete.length - 1 ? 20 : 8;
+    }
+    return total;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => FutureBuilder<_CandidateOverviewData>(
+    future: _data,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (snapshot.hasError) {
+        return PortalPage(
+          title: 'Overview',
+          description: 'Your professional workspace.',
+          onRefresh: _refresh,
+          children: [
+            PortalCard(
+              child: Column(
+                children: [
+                  const Text(
+                    'Your overview could not be loaded.',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    snapshot.error.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.slate600,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _data = _load()),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      }
+      final data = snapshot.data!;
+      final profile = data.profile;
+      final hasProfile = profile.isNotEmpty;
+      final name = portalString(
+        data.account,
+        ['full_name', 'name', 'first_name'],
+        fallback: portalString(profile, [
+          'full_name',
+        ], fallback: 'Professional'),
+      );
+      final suppliedCompletion =
+          profile['completion_percentage'] ??
+          profile['profile_completion'] ??
+          profile['profile_completion_percentage'];
+      final completion =
+          suppliedCompletion ?? _completion(profile, data.qualifications);
+      final pending = data.requests
+          .where(
+            (r) => (r['status']?.toString().toLowerCase() ?? '') == 'pending',
+          )
+          .length;
+      final now = DateTime.now();
+      final interviews = data.requests.where((r) {
+        if (r['request_type'] != 'interview' ||
+            !const {
+              'pending',
+              'accepted',
+            }.contains(r['status']?.toString().toLowerCase())) {
+          return false;
+        }
+        final date = DateTime.tryParse(portalString(r, ['interview_date']));
+        return date != null && !date.isBefore(now);
+      }).length;
+      final status = portalString(profile, [
+        'verification_status',
+      ], fallback: 'Not started');
+      return PortalPage(
+        title: 'Welcome, $name',
+        description: 'Review your profile and recruitment activity.',
+        onRefresh: _refresh,
         children: [
-          const Text('Welcome, Candidate', style: AppTypography.h1),
-          const SizedBox(height: 4),
-          const Text(
-            'Complete your candidate profile and review your recruitment activity.',
-            style: AppTypography.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-
-          // Demo Notice Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.warningLight,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFDE68A)),
+          _metricGroup([
+            _metric(
+              'Profile Completion',
+              hasProfile ? '$completion%' : 'Not started',
+              hasProfile ? 'Complete your details' : '',
+              Icons.donut_large_outlined,
+              AppColors.warningLight,
+              AppColors.warning,
             ),
-            child: const Row(
-              children: [
-                Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF92400E)),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Local demo account: activity and dashboard figures below are sample data.',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
-                  ),
-                ),
-              ],
+            _metric(
+              'Upcoming Interviews',
+              '$interviews',
+              interviews == 0 ? 'No upcoming interviews' : 'Interview requests',
+              Icons.calendar_month_outlined,
+              AppColors.primary50,
+              AppColors.primary700,
             ),
-          ),
-          const SizedBox(height: 20),
-
-          // Stat Cards Grid
-          Row(
-            children: [
-              Expanded(
-                child: CustomCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.warningLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.warning),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text('Profile', style: AppTypography.bodySmall),
-                      const Text('75%', style: AppTypography.h2),
-                      const SizedBox(height: 2),
-                      const Text('Missing Docs', style: TextStyle(fontSize: 10, color: AppColors.warning, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CustomCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.schedule_rounded, size: 20, color: AppColors.primary600),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text('Interviews', style: AppTypography.bodySmall),
-                      const Text('2', style: AppTypography.h2),
-                      const SizedBox(height: 2),
-                      const Text('Next: Tomorrow', style: TextStyle(fontSize: 10, color: AppColors.primary600, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CustomCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.successLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.check_circle_outline_rounded, size: 20, color: AppColors.success),
-                      ),
-                      const SizedBox(height: 10),
-                      const Text('Status', style: AppTypography.bodySmall),
-                      const Text('Pending', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                      const SizedBox(height: 2),
-                      const Text('Under Review', style: TextStyle(fontSize: 10, color: AppColors.slate500)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          CustomButton(
-            label: 'Complete Onboarding Wizard',
-            variant: ButtonVariant.primary,
-            icon: const Icon(Icons.arrow_forward_rounded, size: 16, color: Colors.white),
-            width: double.infinity,
-            onPressed: onStartOnboarding,
-          ),
-          const SizedBox(height: 24),
-
-          // Action Required
-          CustomCard(
-            padding: const EdgeInsets.all(18),
+            _metric(
+              'Verification Status',
+              status,
+              hasProfile
+                  ? 'Profile review'
+                  : 'Create a profile to begin verification',
+              Icons.verified_user_outlined,
+              AppColors.successLight,
+              AppColors.success,
+            ),
+          ]),
+          const SizedBox(height: 14),
+          PortalCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: const [
-                    Icon(Icons.description_outlined, size: 20, color: AppColors.primary600),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.description_outlined,
+                      color: AppColors.primary600,
+                    ),
                     SizedBox(width: 8),
-                    Text('Action Required', style: AppTypography.h3),
+                    Text(
+                      'Action Required',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.warningLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
+                const SizedBox(height: 12),
+                if (!hasProfile)
+                  OutlinedButton(
+                    onPressed: widget.onStartOnboarding,
+                    child: const Text('Open profile'),
+                  )
+                else ...[
+                  _action(
+                    'Profile review',
+                    'Current status: $status',
+                    status.toLowerCase() == 'verified'
+                        ? Icons.check_circle_outline
+                        : Icons.hourglass_empty_outlined,
                   ),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Upload Professional License', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF92400E))),
-                            SizedBox(height: 2),
-                            Text('Required to complete verification.', style: TextStyle(fontSize: 11, color: Color(0xFFB45309))),
-                          ],
-                        ),
-                      ),
-                      CustomButton(
-                        label: 'Upload',
-                        size: ButtonSize.sm,
-                        variant: ButtonVariant.outline,
-                        onPressed: () {},
-                      ),
-                    ],
+                  const Divider(height: 20),
+                  _action(
+                    'Recruitment requests',
+                    '$pending pending requests',
+                    Icons.work_history_outlined,
                   ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.slate200),
-                  ),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Update Availability', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                            SizedBox(height: 2),
-                            Text('Keep your status current for employers.', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
-                          ],
-                        ),
-                      ),
-                      CustomButton(
-                        label: 'Update',
-                        size: ButtonSize.sm,
-                        variant: ButtonVariant.secondary,
-                        onPressed: () {},
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 20),
-
-          // Recent Activity
-          CustomCard(
-            padding: const EdgeInsets.all(18),
+          const SizedBox(height: 12),
+          PortalCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Recent Activity', style: AppTypography.h3),
-                const SizedBox(height: 12),
-                _buildActivityRow('Interview Invitation', 'St. Gabriel General Hospital', 'Pending', StatusType.warning),
-                const Divider(height: 16, color: AppColors.slate100),
-                _buildActivityRow('Profile Viewed', 'Bethel Teaching Hospital', 'Viewed', StatusType.neutral),
-                const Divider(height: 16, color: AppColors.slate100),
-                _buildActivityRow('Credential Verified', 'Nursing License Level IV', 'Verified', StatusType.success),
-                const SizedBox(height: 14),
-                CustomButton(
-                  label: 'View All Activity',
-                  variant: ButtonVariant.ghost,
-                  width: double.infinity,
-                  onPressed: onViewInterviews,
+                const Text(
+                  'Recent Activity',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                if (data.requests.isEmpty)
+                  const Text(
+                    'No recent recruitment activity.',
+                    style: TextStyle(fontSize: 12, color: AppColors.slate500),
+                  )
+                else
+                  ...data.requests
+                      .take(3)
+                      .map(
+                        (row) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      portalString(row, [
+                                        'request_type',
+                                      ], fallback: 'Recruitment request'),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      portalString(row, [
+                                        'organization_name',
+                                      ], fallback: 'Organization'),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.slate500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _status(
+                                portalString(row, [
+                                  'status',
+                                ], fallback: 'Pending'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                const SizedBox(height: 7),
+                TextButton(
+                  onPressed: widget.onViewInterviews,
+                  child: const Text('View all activity'),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
+      );
+    },
+  );
 
-  Widget _buildActivityRow(String title, String subtitle, String status, StatusType type) {
-    return Row(
+  Widget _metricGroup(List<Widget> metrics) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth < 700) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < metrics.length; index++) ...[
+              if (index > 0) const SizedBox(height: 10),
+              metrics[index],
+            ],
+          ],
+        );
+      }
+      return Row(
+        children: [
+          for (var index = 0; index < metrics.length; index++) ...[
+            if (index > 0) const SizedBox(width: 10),
+            Expanded(child: metrics[index]),
+          ],
+        ],
+      );
+    },
+  );
+
+  Widget _metric(
+    String title,
+    String value,
+    String detail,
+    IconData icon,
+    Color bg,
+    Color fg,
+  ) => PortalCard(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 19, color: fg),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.slate900)),
-              const SizedBox(height: 2),
-              Text(subtitle, style: const TextStyle(fontSize: 11, color: AppColors.slate500)),
+              Text(
+                title,
+                style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.slate900,
+                ),
+              ),
+              Text(detail, style: TextStyle(fontSize: 10, color: fg)),
             ],
           ),
         ),
-        StatusChip(label: status, type: type),
       ],
-    );
-  }
+    ),
+  );
+  Widget _action(String title, String detail, IconData icon) => Row(
+    children: [
+      Icon(icon, color: AppColors.primary700, size: 18),
+      const SizedBox(width: 9),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              detail,
+              style: const TextStyle(fontSize: 11, color: AppColors.slate500),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+  Widget _status(String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: AppColors.warningLight,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 10, color: Color(0xFF92400E)),
+    ),
+  );
+}
+
+class _CandidateOverviewData {
+  const _CandidateOverviewData({
+    required this.account,
+    required this.profile,
+    required this.requests,
+    required this.qualifications,
+  });
+  final Map<String, dynamic> account;
+  final Map<String, dynamic> profile;
+  final List<Map<String, dynamic>> requests;
+  final List<Map<String, dynamic>> qualifications;
 }

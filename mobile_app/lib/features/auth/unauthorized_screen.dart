@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/custom_button.dart';
@@ -36,10 +37,14 @@ class UnauthorizedScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text('Access Denied', style: AppTypography.h1),
+                  const Text(
+                    'Admin sign-in unavailable',
+                    style: AppTypography.h1,
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 10),
                   const Text(
-                    'You do not have the required permissions to view this page. If you believe this is an error, contact Rohobot support.',
+                    'Administrator accounts are not supported in the mobile app. Please sign in with a candidate or employer account. If you think you received this message by mistake, contact Rohobot support.',
                     textAlign: TextAlign.center,
                     style: AppTypography.bodyMedium,
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/brand_ribbon.dart';
@@ -80,7 +81,7 @@ class PrivacyScreen extends StatelessWidget {
                     const SizedBox(height: 24),
                     _buildSection(
                       '1. Introduction',
-                      'This page describes intended privacy practices for Rohobot Home-Based Health Care Service PLC ("Rohobot"). It is a product-design draft.',
+                      'This page describes intended privacy practices for Rohobot Job Creation Initiative ("Rohobot"). It is a product-design draft.',
                       icon: Icons.lock_outline,
                     ),
                     _buildSection(

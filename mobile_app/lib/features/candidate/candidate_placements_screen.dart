@@ -1,93 +1,267 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_typography.dart';
-import '../../shared/widgets/custom_card.dart';
-import '../../shared/widgets/status_chip.dart';
 
-class CandidatePlacementsScreen extends StatelessWidget {
+import '../../core/network/rohobot_api_service.dart';
+import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/portal_page.dart';
+import 'candidate_api_helpers.dart';
+import 'candidate_empty_state.dart';
+
+class CandidatePlacementsScreen extends StatefulWidget {
   const CandidatePlacementsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('My Placements', style: AppTypography.h1),
-          const SizedBox(height: 4),
-          const Text('Active work agreements and placement history.', style: AppTypography.bodySmall),
-          const SizedBox(height: 16),
+  State<CandidatePlacementsScreen> createState() =>
+      _CandidatePlacementsScreenState();
+}
 
-          CustomCard(
-            padding: const EdgeInsets.all(18),
-            backgroundColor: AppColors.primary50,
-            border: const BorderSide(color: AppColors.primary200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('Active Placement', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary900)),
-                    StatusChip(label: 'Active', type: StatusType.success),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text('Rohobot Specialized Home Care - Team Alpha', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                const SizedBox(height: 4),
-                const Text('Geriatric Palliative Nursing · Full-time', style: TextStyle(fontSize: 12, color: AppColors.slate600)),
-                const SizedBox(height: 14),
-                const Divider(color: AppColors.primary200),
-                const SizedBox(height: 10),
-                _buildPlacementDetail('Period', 'Aug 1, 2026 – Present (6 Months)'),
-                _buildPlacementDetail('Assigned Patients', '4 Chronic Patients (Bole Area)'),
-                _buildPlacementDetail('Clinical Supervisor', 'Dr. Netsanet Degu'),
-                _buildPlacementDetail('Monthly Stipend', '18,500 ETB / month'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Text('Past Placements', style: AppTypography.h2),
-          const SizedBox(height: 12),
-          CustomCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('St. Yared General Hospital', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-                    StatusChip(label: 'Completed', type: StatusType.neutral),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text('Intensive Care Ward Nurse · Temporary Contract (6 Months)', style: TextStyle(fontSize: 12, color: AppColors.slate600)),
-                const SizedBox(height: 8),
-                const Text('Completed Jan 2026 · Evaluation Rating: 4.9 / 5.0', style: TextStyle(fontSize: 11, color: AppColors.slate500)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+class _CandidatePlacementsScreenState extends State<CandidatePlacementsScreen> {
+  final _api = RohobotApiService();
+  final List<Map<String, dynamic>> _placements = [];
+  late Future<void> _loading = _loadPage(1, replace: true);
+  int _page = 1;
+  bool _hasMore = false;
+  bool _loadingMore = false;
+  String? _loadMoreError;
+
+  Future<void> _loadPage(int page, {bool replace = false}) async {
+    dynamic payload;
+    try {
+      payload = await _api.getProfessionalHistory(page: page, pageSize: 2);
+    } catch (error) {
+      if (isCandidateProfileUnavailable(error)) {
+        payload = const [];
+      } else {
+        rethrow;
+      }
+    }
+    final data = payload is Map
+        ? Map<String, dynamic>.from(payload)
+        : <String, dynamic>{};
+    final rows = portalMapList(payload);
+    if (!mounted) return;
+    setState(() {
+      if (replace) _placements.clear();
+      final known = _placements.map((row) => row['id']?.toString()).toSet();
+      _placements.addAll(
+        rows.where((row) => !known.contains(row['id']?.toString())),
+      );
+      _page = page;
+      final count = int.tryParse(data['count']?.toString() ?? '');
+      _hasMore =
+          data['next'] != null ||
+          data['has_next'] == true ||
+          (count != null && count > page * 2) ||
+          (count == null && rows.length == 2);
+    });
   }
 
-  Widget _buildPlacementDetail(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.slate600, fontWeight: FontWeight.w500)),
-          ),
-          Expanded(
-            child: Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.slate900)),
-          ),
-        ],
-      ),
-    );
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = null;
+    });
+    try {
+      await _loadPage(_page + 1);
+    } catch (error) {
+      if (mounted) setState(() => _loadMoreError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
   }
+
+  Future<void> _refresh() async {
+    if (_loadingMore) return;
+    setState(() => _loadMoreError = null);
+    final next = _loadPage(1, replace: true);
+    setState(() => _loading = next);
+    try {
+      await next;
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => PortalPage(
+    title: 'My Placements',
+    description:
+        'Your hiring and interview history, reported by organizations.',
+    icon: Icons.work_outline,
+    onRefresh: _refresh,
+    children: [
+      FutureBuilder<void>(
+        future: _loading,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Text(
+              'Loading placements...',
+              style: TextStyle(fontSize: 12, color: AppColors.slate500),
+            );
+          }
+          if (snapshot.hasError) {
+            return PortalCard(
+              child: Column(
+                children: [
+                  Text(
+                    snapshot.error.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => _loading = _loadPage(1, replace: true)),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            );
+          }
+          if (_placements.isEmpty) {
+            return const CandidateEmptyState(
+              message: 'No placement history found.',
+            );
+          }
+          return Column(
+            children: [
+              ..._placements.map((row) {
+                final status = portalString(row, [
+                  'history_type_display',
+                  'history_type',
+                  'event_type',
+                  'status',
+                  'employment_status',
+                  'stage',
+                  'action',
+                ], fallback: 'Employment history').replaceAll('_', ' ');
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: PortalCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const CircleAvatar(
+                              backgroundColor: AppColors.primary50,
+                              child: Icon(
+                                Icons.business_outlined,
+                                color: AppColors.primary700,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                portalString(row, [
+                                  'organization_name',
+                                  'company_name',
+                                  'hospital_name',
+                                  'facility_name',
+                                  'employer_name',
+                                ], fallback: 'Organization name'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            _status(status),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          portalString(row, [
+                            'position_title',
+                            'job_title',
+                            'position',
+                            'role',
+                            'title',
+                          ], fallback: 'Professional placement'),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (portalString(row, [
+                          'location',
+                          'address',
+                          'work_location',
+                          'city',
+                        ]).isNotEmpty)
+                          _detail(
+                            Icons.location_on_outlined,
+                            portalString(row, [
+                              'location',
+                              'address',
+                              'work_location',
+                              'city',
+                            ]),
+                          ),
+                        _detail(
+                          Icons.calendar_today_outlined,
+                          portalString(row, [
+                            'event_date',
+                            'employment_start_date',
+                            'start_date',
+                            'hired_at',
+                            'created_at',
+                          ], fallback: 'Date not provided'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              if (_loadMoreError != null)
+                Text(
+                  _loadMoreError!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 12),
+                ),
+              if (_hasMore)
+                OutlinedButton(
+                  onPressed: _loadingMore ? null : _loadMore,
+                  child: _loadingMore
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Show 2 more'),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
+  Widget _detail(IconData icon, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Row(
+      children: [
+        Icon(icon, size: 14, color: AppColors.slate400),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: 11, color: AppColors.slate600),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _status(String value) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColors.primary50,
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: Text(
+      value,
+      style: const TextStyle(
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+        color: AppColors.primary800,
+      ),
+    ),
+  );
 }

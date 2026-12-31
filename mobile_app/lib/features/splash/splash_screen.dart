@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -81,9 +82,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const CircularProgressIndicator(
-                      color: AppColors.accent600,
-                    ),
+                    const CircularProgressIndicator(color: AppColors.accent600),
                   ],
                 ),
               );

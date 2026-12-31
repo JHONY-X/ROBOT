@@ -1,298 +1,612 @@
 import 'package:flutter/material.dart';
+
+import '../../core/network/rohobot_api_service.dart';
 import '../../core/theme/app_colors.dart';
-import '../../shared/widgets/custom_button.dart';
-import '../../shared/widgets/custom_card.dart';
-
-class CandidateModel {
-  final String id;
-  final String name;
-  final String role;
-  final String experience;
-  final String location;
-  final String availability;
-  final List<String> skills;
-  final bool isVerified;
-  bool isSaved;
-
-  CandidateModel({
-    required this.id,
-    required this.name,
-    required this.role,
-    required this.experience,
-    required this.location,
-    required this.availability,
-    required this.skills,
-    required this.isVerified,
-    this.isSaved = false,
-  });
-}
+import '../../shared/widgets/portal_page.dart';
+import '../../shared/widgets/profile_avatar.dart';
+import 'saved_talent_store.dart';
 
 class EmployerSearchScreen extends StatefulWidget {
   const EmployerSearchScreen({super.key});
-
   @override
   State<EmployerSearchScreen> createState() => _EmployerSearchScreenState();
 }
 
 class _EmployerSearchScreenState extends State<EmployerSearchScreen> {
-  final _searchController = TextEditingController();
-  String _selectedCategory = 'All';
+  final _search = TextEditingController();
+  final _api = RohobotApiService();
+  final _savedStore = SavedTalentStore();
+  final _minAge = TextEditingController();
+  final _maxAge = TextEditingController();
+  final _address = TextEditingController();
+  final _experience = TextEditingController();
+  final _qualification = TextEditingController();
+  final _location = TextEditingController();
+  String _gender = 'Any gender';
+  String _workArrangement = 'Any arrangement';
+  late Future<List<Map<String, dynamic>>> _candidates = _load();
+  String _category = 'All categories';
+  Object? _busyId;
+  String? _error;
+  Future<List<Map<String, dynamic>>> _load() async {
+    final candidates = portalMapList(await _api.listCandidates());
+    final savedIds = await _savedStore.getIds();
+    return candidates
+        .map(
+          (candidate) => {
+            ...candidate,
+            'is_saved': savedIds.contains(candidate['id']?.toString()),
+          },
+        )
+        .toList();
+  }
 
-  final List<CandidateModel> _candidates = [
-    CandidateModel(
-      id: '1',
-      name: 'Selamawit Alemu',
-      role: 'Registered Nurse (Level IV)',
-      experience: '5 Years Clinical',
-      location: 'Addis Ababa (Bole)',
-      availability: 'Available Immediately',
-      skills: ['Elderly Care', 'IV Cannulation', 'Wound Dressing', 'Palliative'],
-      isVerified: true,
-      isSaved: true,
-    ),
-    CandidateModel(
-      id: '2',
-      name: 'Tewodros Kebede',
-      role: 'Physiotherapist',
-      experience: '3 Years Rehab',
-      location: 'Addis Ababa (Yeka)',
-      availability: 'Available with Notice',
-      skills: ['Post-Stroke Rehab', 'Mobility Training', 'Geriatric Care'],
-      isVerified: true,
-      isSaved: false,
-    ),
-    CandidateModel(
-      id: '3',
-      name: 'Marta Haile',
-      role: 'Licensed Midwife',
-      experience: '6 Years Maternal Care',
-      location: 'Addis Ababa (Arada)',
-      availability: 'Available Immediately',
-      skills: ['Postnatal Home Care', 'Neonatal Support', 'Vaccination'],
-      isVerified: true,
-      isSaved: false,
-    ),
-  ];
+  Future<void> _refresh() async {
+    final next = _load();
+    setState(() => _candidates = next);
+    try {
+      await next;
+    } catch (_) {
+      // The list keeps the error state; pull-to-refresh itself still completes.
+    }
+  }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+  Future<void> _toggleSaved(Map<String, dynamic> candidate) async {
+    final id = candidate['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    final isSaved = await _savedStore.toggle(id);
+    if (!mounted) return;
+    setState(() {
+      _candidates = _candidates.then(
+        (rows) => rows
+            .map(
+              (row) => row['id']?.toString() == id
+                  ? {...row, 'is_saved': isSaved}
+                  : row,
+            )
+            .toList(),
+      );
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isSaved ? 'Candidate saved.' : 'Candidate removed from saved talent.',
+        ),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final filtered = _candidates.where((c) {
-      final matchesQuery = c.name.toLowerCase().contains(_searchController.text.toLowerCase()) ||
-          c.role.toLowerCase().contains(_searchController.text.toLowerCase());
-      if (_selectedCategory == 'All') return matchesQuery;
-      return matchesQuery && c.role.contains(_selectedCategory);
-    }).toList();
+  void dispose() {
+    _search.dispose();
+    _minAge.dispose();
+    _maxAge.dispose();
+    _address.dispose();
+    _experience.dispose();
+    _qualification.dispose();
+    _location.dispose();
+    super.dispose();
+  }
 
-    return Column(
-      children: [
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+  Future<void> _requestInterview(Map<String, dynamic> candidate) async {
+    final description = TextEditingController();
+    final meeting = TextEditingController();
+    final key = GlobalKey<FormState>();
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Send interview request'),
+        content: Form(
+          key: key,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                controller: _searchController,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: 'Search by candidate name, specialty...',
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.slate400),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                ),
+              Text(
+                'For ${portalProfessionalName(candidate)}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: description,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Add request details.'
+                    : null,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Details'),
               ),
               const SizedBox(height: 10),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildFilterChip('All'),
-                    _buildFilterChip('Nurse'),
-                    _buildFilterChip('Physiotherapist'),
-                    _buildFilterChip('Midwife'),
-                  ],
+              TextFormField(
+                controller: meeting,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Provide an address or meeting link.'
+                    : null,
+                decoration: const InputDecoration(
+                  labelText: 'Address or meeting link',
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.slate200),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final candidate = filtered[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: CustomCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary100,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              candidate.name.split(' ').map((e) => e[0]).take(2).join(),
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary800),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        candidate.name,
-                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.slate900),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (candidate.isVerified) ...[
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.verified_rounded, size: 16, color: AppColors.success),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  candidate.role,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary700),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              candidate.isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                              color: candidate.isSaved ? AppColors.accent600 : AppColors.slate400,
-                            ),
-                            onPressed: () {
-                              setState(() => candidate.isSaved = !candidate.isSaved);
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          const Icon(Icons.work_outline_rounded, size: 14, color: AppColors.slate500),
-                          const SizedBox(width: 4),
-                          Text(candidate.experience, style: const TextStyle(fontSize: 11, color: AppColors.slate600)),
-                          const SizedBox(width: 12),
-                          const Icon(Icons.location_on_outlined, size: 14, color: AppColors.slate500),
-                          const SizedBox(width: 4),
-                          Text(candidate.location, style: const TextStyle(fontSize: 11, color: AppColors.slate600)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(Icons.schedule_rounded, size: 14, color: AppColors.slate500),
-                          const SizedBox(width: 4),
-                          Text(candidate.availability, style: const TextStyle(fontSize: 11, color: AppColors.primary700, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: candidate.skills.map((skill) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.slate100,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              skill,
-                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.slate700),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: CustomButton(
-                              label: 'Request Interview',
-                              size: ButtonSize.sm,
-                              variant: ButtonVariant.primary,
-                              icon: const Icon(Icons.calendar_month_outlined, size: 14, color: Colors.white),
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Interview request sent for ${candidate.name}')),
-                                );
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          CustomButton(
-                            label: 'Full Profile',
-                            size: ButtonSize.sm,
-                            variant: ButtonVariant.outline,
-                            onPressed: () {},
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (key.currentState!.validate()) Navigator.pop(context, true);
             },
+            child: const Text('Send request'),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFilterChip(String label) {
-    final isSelected = _selectedCategory == label;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: FilterChip(
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (_) => setState(() => _selectedCategory = label),
-        selectedColor: AppColors.primary100,
-        backgroundColor: AppColors.slate50,
-        labelStyle: TextStyle(
-          fontSize: 12,
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-          color: isSelected ? AppColors.primary800 : AppColors.slate700,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(
-            color: isSelected ? AppColors.primary300 : AppColors.slate200,
-          ),
-        ),
+        ],
       ),
     );
+    if (submit != true) {
+      description.dispose();
+      meeting.dispose();
+      return;
+    }
+    final id = candidate['id'];
+    if (id == null) {
+      description.dispose();
+      meeting.dispose();
+      setState(() => _error = 'This profile is missing an identifier.');
+      return;
+    }
+    setState(() {
+      _busyId = id;
+      _error = null;
+    });
+    try {
+      await _api.createApplication({
+        'professional_id': id,
+        'request_type': 'interview',
+        'description': description.text.trim(),
+        'deadline': DateTime.now()
+            .add(const Duration(days: 7))
+            .toIso8601String(),
+        'address': meeting.text.trim(),
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Interview request sent.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      description.dispose();
+      meeting.dispose();
+      if (mounted) setState(() => _busyId = null);
+    }
   }
+
+  @override
+  Widget build(BuildContext context) => PortalPage(
+    title: 'Smart Candidate Matching',
+    description: 'Find healthcare professionals for your organization.',
+    icon: Icons.search_rounded,
+    onRefresh: _refresh,
+    children: [
+      PortalCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Filter candidates',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search by name, role, or skills',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        onPressed: () {
+                          _search.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(
+                labelText: 'Professional category',
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 'All categories',
+                  child: Text('All categories'),
+                ),
+                DropdownMenuItem(value: 'nurse', child: Text('Nurse')),
+                DropdownMenuItem(value: 'midwife', child: Text('Midwife')),
+                DropdownMenuItem(value: 'caregiver', child: Text('Caregiver')),
+                DropdownMenuItem(value: 'other', child: Text('Other')),
+              ],
+              onChanged: (value) =>
+                  setState(() => _category = value ?? 'All categories'),
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text(
+                'More filters',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _minAge,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(labelText: 'Min age'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _maxAge,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(labelText: 'Max age'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                DropdownButtonFormField<String>(
+                  initialValue: _gender,
+                  decoration: const InputDecoration(labelText: 'Gender'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'Any gender',
+                      child: Text('Any gender'),
+                    ),
+                    DropdownMenuItem(value: 'female', child: Text('Female')),
+                    DropdownMenuItem(value: 'male', child: Text('Male')),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _gender = value ?? 'Any gender'),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: _address,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Address or area',
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: _qualification,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Minimum qualification',
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: _experience,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    labelText: 'Minimum experience (years)',
+                  ),
+                ),
+                const SizedBox(height: 9),
+                TextField(
+                  controller: _location,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Location'),
+                ),
+                const SizedBox(height: 9),
+                DropdownButtonFormField<String>(
+                  initialValue: _workArrangement,
+                  decoration: const InputDecoration(
+                    labelText: 'Work arrangement',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'Any arrangement',
+                      child: Text('Any arrangement'),
+                    ),
+                    DropdownMenuItem(value: 'onsite', child: Text('On site')),
+                    DropdownMenuItem(value: 'hybrid', child: Text('Hybrid')),
+                    DropdownMenuItem(value: 'remote', child: Text('Remote')),
+                  ],
+                  onChanged: (value) => setState(
+                    () => _workArrangement = value ?? 'Any arrangement',
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _search.clear();
+                    _minAge.clear();
+                    _maxAge.clear();
+                    _address.clear();
+                    _experience.clear();
+                    _qualification.clear();
+                    _location.clear();
+                    _gender = 'Any gender';
+                    _workArrangement = 'Any arrangement';
+                    _category = 'All categories';
+                  }),
+                  child: const Text('Clear all filters'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      if (_error != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            _error!,
+            style: const TextStyle(color: AppColors.error, fontSize: 12),
+          ),
+        ),
+      const SizedBox(height: 12),
+      FutureBuilder<List<Map<String, dynamic>>>(
+        future: _candidates,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const PortalCard(
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (snapshot.hasError) {
+            return PortalCard(
+              child: Column(
+                children: [
+                  Text(
+                    snapshot.error.toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _candidates = _load()),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            );
+          }
+          final query = _search.text.trim().toLowerCase();
+          final rows = (snapshot.data ?? const []).where((candidate) {
+            final category = portalString(candidate, [
+              'professional_category',
+            ]).toLowerCase();
+            final skills = candidate['skills'] is List
+                ? (candidate['skills'] as List).join(' ')
+                : candidate['skills']?.toString() ?? '';
+            final searchable =
+                '${portalProfessionalName(candidate)} $category $skills ${portalString(candidate, ['current_location'])}'
+                    .toLowerCase();
+            final age =
+                num.tryParse(
+                  portalString(candidate, ['age', 'professional_age']),
+                ) ??
+                0;
+            final minAge = num.tryParse(_minAge.text) ?? 0;
+            final maxAge = num.tryParse(_maxAge.text) ?? 200;
+            final years =
+                num.tryParse(
+                  portalString(candidate, [
+                    'years_experience',
+                    'experience_years',
+                  ]),
+                ) ??
+                0;
+            final minimumYears = num.tryParse(_experience.text) ?? 0;
+            final gender = portalString(candidate, ['gender']).toLowerCase();
+            final qualification =
+                '${portalString(candidate, ['qualification_level', 'education_level'])} ${candidate['qualifications'] ?? ''}'
+                    .toLowerCase();
+            final arrangement = portalString(candidate, [
+              'work_arrangement',
+              'employment_preference',
+            ]).toLowerCase();
+            final addressQuery = _address.text.trim().toLowerCase();
+            final locationQuery = _location.text.trim().toLowerCase();
+            final candidateLocation =
+                '${portalString(candidate, ['current_location', 'address'])} ${candidate['region'] ?? ''}'
+                    .toLowerCase();
+            return (query.isEmpty || searchable.contains(query)) &&
+                (_category == 'All categories' || category == _category) &&
+                (age == 0 || (age >= minAge && age <= maxAge)) &&
+                (_gender == 'Any gender' || gender == _gender) &&
+                (addressQuery.isEmpty ||
+                    candidateLocation.contains(addressQuery)) &&
+                (locationQuery.isEmpty ||
+                    candidateLocation.contains(locationQuery)) &&
+                (minimumYears == 0 || years >= minimumYears) &&
+                (_qualification.text.trim().isEmpty ||
+                    qualification.contains(
+                      _qualification.text.trim().toLowerCase(),
+                    )) &&
+                (_workArrangement == 'Any arrangement' ||
+                    arrangement == _workArrangement);
+          }).toList();
+          if (rows.isEmpty) {
+            return PortalEmptyState(
+              message: snapshot.data!.isEmpty
+                  ? 'No professionals are available yet.'
+                  : 'No professionals match these filters.',
+              icon: Icons.person_search_outlined,
+            );
+          }
+          return Column(
+            children: rows
+                .map(
+                  (row) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: PortalCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              ProfileAvatar(
+                                sources: [row],
+                                name: portalProfessionalName(row),
+                                radius: 22,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      portalProfessionalName(row),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    Text(
+                                      portalString(
+                                        row,
+                                        ['professional_category'],
+                                        fallback: 'Healthcare professional',
+                                      ).replaceAll('_', ' '),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.slate500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: row['is_saved'] == true
+                                    ? 'Remove saved candidate'
+                                    : 'Save candidate',
+                                onPressed: () => _toggleSaved(row),
+                                icon: Icon(
+                                  row['is_saved'] == true
+                                      ? Icons.bookmark
+                                      : Icons.bookmark_border,
+                                  color: AppColors.accent600,
+                                ),
+                              ),
+                              if (portalString(row, [
+                                    'verification_status',
+                                  ]).toLowerCase() ==
+                                  'verified')
+                                const Icon(
+                                  Icons.verified,
+                                  color: AppColors.primary700,
+                                  size: 18,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            portalString(row, [
+                              'professional_summary',
+                            ], fallback: 'Professional profile'),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: AppColors.slate600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 6,
+                            children: [
+                              _meta(
+                                Icons.location_on_outlined,
+                                portalString(row, [
+                                  'current_location',
+                                ], fallback: 'Location not provided'),
+                              ),
+                              _meta(
+                                Icons.schedule_outlined,
+                                portalString(row, [
+                                  'availability_status',
+                                ], fallback: 'available'),
+                              ),
+                            ],
+                          ),
+                          if (row['skills'] is List &&
+                              (row['skills'] as List).isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 5,
+                              runSpacing: 5,
+                              children: (row['skills'] as List)
+                                  .take(6)
+                                  .map(
+                                    (skill) => Chip(
+                                      label: Text(skill.toString()),
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      labelStyle: const TextStyle(fontSize: 10),
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: _busyId == row['id']
+                                  ? null
+                                  : () => _requestInterview(row),
+                              icon: _busyId == row['id']
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.calendar_month_outlined,
+                                      size: 16,
+                                    ),
+                              label: const Text('Request interview'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+          );
+        },
+      ),
+    ],
+  );
+
+  Widget _meta(IconData icon, String text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 13, color: AppColors.slate500),
+      const SizedBox(width: 4),
+      Text(
+        text,
+        style: const TextStyle(fontSize: 11, color: AppColors.slate600),
+      ),
+    ],
+  );
 }
